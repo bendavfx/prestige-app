@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
+  ArrowUpRight,
   Banknote,
   CheckCircle2,
   CreditCard,
@@ -19,9 +20,9 @@ import {
   XCircle,
 } from 'lucide-react';
 import { api } from '../services/api';
+import { useApp } from '../context/AppContext';
 import {
   Balance,
-  ChatMessage,
   CheckDepositItem,
   CryptoAddressItem,
   GiftCardItem,
@@ -31,11 +32,22 @@ import {
 } from '../types';
 import { FIAT_CURRENCIES, UNIQUE_CRYPTO_SYMBOLS, formatMoney } from '../data/constants';
 import { LoadingSpinner } from '../components/LayoutChrome';
+import { AgentAvatar, AtmosphericBackdrop, SapphireWavePattern, UserAvatar } from '../components/BrandAssets';
 
-type AdminTab = 'users' | 'transactions' | 'kyc' | 'loans' | 'deposits' | 'addresses' | 'chats';
+type AdminTab = 'users' | 'withdrawals' | 'transactions' | 'kyc' | 'loans' | 'deposits' | 'addresses' | 'chats';
 
 export function AdminDashboardPage() {
   const navigate = useNavigate();
+  const {
+    wsConnected,
+    adminChats,
+    adminWithdrawals,
+    sendAdminRealtimeReply,
+    refreshSupportData,
+    typingUsers,
+    sendTypingStatus,
+  } = useApp();
+
   const [tab, setTab] = useState<AdminTab>('users');
   const [loading, setLoading] = useState(true);
 
@@ -48,12 +60,16 @@ export function AdminDashboardPage() {
   const [giftCards, setGiftCards] = useState<GiftCardItem[]>([]);
   const [addresses, setAddresses] = useState<CryptoAddressItem[]>([]);
   const [addrEdits, setAddrEdits] = useState<Record<string, string>>({});
-  const [chats, setChats] = useState<ChatMessage[]>([]);
+  const [activeChatUserId, setActiveChatUserId] = useState<string>('');
   const [replyText, setReplyText] = useState<Record<string, string>>({});
+  const [actionError, setActionError] = useState('');
+  const chatBottomRef = useRef<HTMLDivElement>(null);
+  const adminTypingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastAdminTypingEmitRef = useRef<number>(0);
 
   const loadAll = useCallback(async () => {
     try {
-      const [u, t, k, l, c, g, a, ch] = await Promise.all([
+      const [u, t, k, l, c, g, a] = await Promise.all([
         api.getAdminUsers().catch(() => []),
         api.getAdminTransactions('all').catch(() => []),
         api.getAdminKYC().catch(() => []),
@@ -61,7 +77,7 @@ export function AdminDashboardPage() {
         api.getAdminChecks().catch(() => []),
         api.getAdminGiftCards().catch(() => []),
         api.getCryptoAddresses().catch(() => []),
-        api.getAdminChats().catch(() => []),
+        refreshSupportData(),
       ]);
       setUsers(u);
       setTransactions(t);
@@ -70,16 +86,21 @@ export function AdminDashboardPage() {
       setChecks(c);
       setGiftCards(g);
       setAddresses(a);
-      setChats(ch);
       setAddrEdits(Object.fromEntries(a.map((item) => [item.coin_id, item.address])));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [refreshSupportData]);
 
   useEffect(() => {
     loadAll();
   }, [loadAll]);
+
+  useEffect(() => {
+    if (tab === 'chats') {
+      chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }, [adminChats.length, tab, activeChatUserId, typingUsers]);
 
   const handleTxStatus = async (txId: string, status: 'successful' | 'failed') => {
     const updated = await api.updateTransaction(txId, { status });
@@ -93,12 +114,54 @@ export function AdminDashboardPage() {
     setAddresses((prev) => prev.map((a) => (a.coin_id === coinId ? updated : a)));
   };
 
+  const handleAdminReplyChange = (userId: string, value: string) => {
+    setReplyText((prev) => ({ ...prev, [userId]: value }));
+    if (!value.trim()) {
+      if (adminTypingTimerRef.current) clearTimeout(adminTypingTimerRef.current);
+      sendTypingStatus(false, userId);
+      lastAdminTypingEmitRef.current = 0;
+      return;
+    }
+    const now = Date.now();
+    if (now - lastAdminTypingEmitRef.current > 1400) {
+      sendTypingStatus(true, userId);
+      lastAdminTypingEmitRef.current = now;
+    }
+    if (adminTypingTimerRef.current) clearTimeout(adminTypingTimerRef.current);
+    adminTypingTimerRef.current = setTimeout(() => {
+      sendTypingStatus(false, userId);
+      lastAdminTypingEmitRef.current = 0;
+    }, 2400);
+  };
+
   const handleReplySend = async (userId: string) => {
     const msg = replyText[userId]?.trim();
     if (!msg) return;
-    const saved = await api.sendAdminReply(userId, msg);
-    setChats((prev) => [...prev, saved]);
+    if (adminTypingTimerRef.current) clearTimeout(adminTypingTimerRef.current);
+    lastAdminTypingEmitRef.current = 0;
+    sendTypingStatus(false, userId);
+    await sendAdminRealtimeReply(userId, msg);
     setReplyText((prev) => ({ ...prev, [userId]: '' }));
+  };
+
+  const handleApproveWithdrawal = async (id: string, force = false) => {
+    setActionError('');
+    try {
+      await api.approveWithdrawalRequest(id, { force });
+      await Promise.all([refreshSupportData(), loadAll()]);
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : 'Unable to approve withdrawal');
+    }
+  };
+
+  const handleDeclineWithdrawal = async (id: string) => {
+    setActionError('');
+    try {
+      await api.declineWithdrawalRequest(id, 'Verification or liquidity clearance required.');
+      await refreshSupportData();
+    } catch (err: unknown) {
+      setActionError(err instanceof Error ? err.message : 'Unable to decline withdrawal');
+    }
   };
 
   if (loading) return <LoadingSpinner fullScreen />;
@@ -106,40 +169,46 @@ export function AdminDashboardPage() {
   const visibleTxs =
     txStatusFilter === 'all' ? transactions : transactions.filter((t) => t.status === txStatusFilter);
 
-  const chatThreadUsers = Array.from(new Set(chats.map((c) => c.userId)));
+  const chatThreadUsers = Array.from(new Set(adminChats.map((c) => c.userId)));
+  const selectedThreadUserId = activeChatUserId || chatThreadUsers[0] || '';
+  const pendingWithdrawalsCount = adminWithdrawals.filter((w) => w.status === 'pending').length;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-20">
-      <div className="bg-slate-900 text-white px-4 py-4 flex items-center justify-between sticky top-0 z-20">
-        <div className="flex items-center gap-3">
+    <div className="relative min-h-screen bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 pb-20 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="relative overflow-hidden bg-gradient-to-r from-[#132963] via-[#0D1C46] to-[#081028] text-white px-4 py-4 flex items-center justify-between sticky top-0 z-20 border-b border-blue-400/20">
+        <SapphireWavePattern className="opacity-35" />
+        <div className="relative z-10 flex items-center gap-3">
           <button
             onClick={() => navigate('/dashboard')}
-            className="w-9 h-9 rounded-xl bg-slate-800 flex items-center justify-center text-slate-200"
+            className="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors"
           >
             <ArrowLeft size={18} />
           </button>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
             <Crown size={18} className="text-amber-400" />
             <div>
               <h1 className="font-bold text-base sm:text-lg">Institutional Admin Console</h1>
-              <p className="text-[11px] text-slate-400">Compliance, Liquidity & Settlement Control</p>
+              <p className="text-[11px] text-blue-100/80">
+                Compliance, Liquidity &amp; Live Agent Desk · {wsConnected ? 'Live Stream Active' : 'Connecting...'}
+              </p>
             </div>
           </div>
         </div>
         <button
           onClick={loadAll}
-          className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold"
+          className="relative z-10 px-3.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold transition-colors"
         >
           Refresh
         </button>
       </div>
 
-      <div className="max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
+      <div className="relative z-10 max-w-5xl mx-auto p-4 sm:p-6 space-y-6">
         {/* KPI Strip */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {[
             { label: 'Total Clients', val: users.length, icon: Users },
-            { label: 'Ledger Records', val: transactions.length, icon: Receipt },
+            { label: 'Pending Withdrawals', val: pendingWithdrawalsCount, icon: ArrowUpRight },
             { label: 'Pending KYC', val: kycUsers.filter((k) => k.kyc_status === 'pending').length, icon: ShieldCheck },
             { label: 'Pending Loans', val: loans.filter((l) => l.status === 'pending').length, icon: Banknote },
           ].map((kpi) => {
@@ -147,13 +216,13 @@ export function AdminDashboardPage() {
             return (
               <div
                 key={kpi.label}
-                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between"
+                className="h-full bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-4 flex items-center justify-between gap-2"
               >
-                <div>
-                  <p className="text-[11px] text-slate-500 uppercase font-semibold">{kpi.label}</p>
-                  <p className="text-2xl font-extrabold font-mono text-slate-900 dark:text-white mt-0.5">{kpi.val}</p>
+                <div className="min-w-0">
+                  <p className="text-[11px] text-slate-500 uppercase font-semibold leading-tight">{kpi.label}</p>
+                  <p className="text-2xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white mt-0.5">{kpi.val}</p>
                 </div>
-                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                   <Icon size={18} />
                 </div>
               </div>
@@ -165,12 +234,13 @@ export function AdminDashboardPage() {
         <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
           {[
             { id: 'users', label: 'Clients', icon: Users },
+            { id: 'withdrawals', label: `Withdrawals (${pendingWithdrawalsCount})`, icon: ArrowUpRight },
+            { id: 'chats', label: `Support Desk (${chatThreadUsers.length})`, icon: MessageCircle },
             { id: 'transactions', label: 'Transactions', icon: Receipt },
             { id: 'kyc', label: 'KYC Queue', icon: ShieldCheck },
             { id: 'loans', label: 'Loans', icon: Banknote },
             { id: 'deposits', label: 'Checks & Gift Cards', icon: Gift },
             { id: 'addresses', label: 'Crypto Wallets', icon: Wallet },
-            { id: 'chats', label: 'Support Desk', icon: MessageCircle },
           ].map((item) => {
             const Icon = item.icon;
             return (
@@ -194,9 +264,11 @@ export function AdminDashboardPage() {
           <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
             {users.map((u) => (
               <div key={u.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <p className="font-bold text-sm text-slate-900 dark:text-white">{u.name}</p>
+                <div className="flex items-center gap-3 min-w-0">
+                  <UserAvatar gender={u.gender} name={u.name} size={40} />
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{u.name}</p>
                     {u.isAdmin && <span className="text-[10px] font-bold text-blue-600 uppercase">Admin</span>}
                     <span
                       className={`text-[10px] font-bold uppercase ${
@@ -206,43 +278,128 @@ export function AdminDashboardPage() {
                       {u.status}
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 font-mono">
-                    {u.email} • Acct {u.account_number}
-                  </p>
+                    <p className="text-xs text-slate-500 font-mono truncate">
+                      {u.email} • Acct {u.account_number}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
                   <button
                     onClick={() => navigate(`/admin/user/${u.id}`)}
                     className="px-3 py-1.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold"
                   >
                     Manage Balances
                   </button>
-                  {!u.isAdmin && (
-                    <button
-                      onClick={async () => {
-                        const updated = u.status === 'suspended' ? await api.unsuspendUser(u.id) : await api.suspendUser(u.id);
-                        setUsers((prev) => prev.map((x) => (x.id === u.id ? updated : x)));
-                      }}
-                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 ${
-                        u.status === 'suspended'
-                          ? 'bg-emerald-50 text-emerald-700'
-                          : 'bg-red-50 text-red-600'
-                      }`}
-                    >
-                      {u.status === 'suspended' ? <UserCheck size={13} /> : <UserX size={13} />}
-                      {u.status === 'suspended' ? 'Activate' : 'Suspend'}
-                    </button>
-                  )}
+                    {!u.isAdmin && (
+                      <>
+                        <button
+                          onClick={() => {
+                            setActiveChatUserId(u.id);
+                            setTab('chats');
+                          }}
+                          className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1"
+                        >
+                          <MessageCircle size={13} /> Chat
+                        </button>
+                        <button
+                          onClick={async () => {
+                            const updated = u.status === 'suspended' ? await api.unsuspendUser(u.id) : await api.suspendUser(u.id);
+                            setUsers((prev) => prev.map((x) => (x.id === u.id ? updated : x)));
+                          }}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1 ${
+                            u.status === 'suspended'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300'
+                              : 'bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400'
+                          }`}
+                        >
+                          {u.status === 'suspended' ? <UserCheck size={13} /> : <UserX size={13} />}
+                          {u.status === 'suspended' ? 'Activate' : 'Suspend'}
+                        </button>
+                      </>
+                    )}
                 </div>
               </div>
             ))}
           </div>
         )}
 
+        {/* Withdrawals Desk Tab */}
+        {tab === 'withdrawals' && (
+          <div className="space-y-3">
+            {actionError && (
+              <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-600 dark:text-red-400">
+                {actionError}
+              </div>
+            )}
+            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
+              {adminWithdrawals.length === 0 ? (
+                <p className="p-8 text-center text-xs text-slate-500">
+                  No agent-assisted withdrawal requests submitted yet.
+                </p>
+              ) : (
+                adminWithdrawals.map((w) => (
+                  <div key={w.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="space-y-1 min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-bold text-sm text-slate-900 dark:text-white">{w.user_name}</p>
+                        <span className="text-xs font-semibold text-blue-600 dark:text-blue-400">· {w.method}</span>
+                        <span
+                          className={`text-[10px] font-bold uppercase ${
+                            w.status === 'approved'
+                              ? 'text-emerald-600'
+                              : w.status === 'declined'
+                              ? 'text-red-500'
+                              : 'text-amber-600'
+                          }`}
+                        >
+                          · {w.status}
+                        </span>
+                      </div>
+                      <p className="text-xs font-mono font-bold text-slate-800 dark:text-slate-200">
+                        {formatMoney(w.amount)} {w.currency} → {w.destination}
+                      </p>
+                      <p className="text-[11px] text-slate-500 font-mono">
+                        {w.user_email} · Acct {w.account_number} · {new Date(w.created_at).toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2 shrink-0">
+                      <button
+                        onClick={() => {
+                          setActiveChatUserId(w.userId);
+                          setTab('chats');
+                        }}
+                        className="px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold flex items-center gap-1"
+                      >
+                        <MessageCircle size={13} /> Chat with Client
+                      </button>
+                      {w.status === 'pending' && (
+                        <>
+                          <button
+                            onClick={() => handleApproveWithdrawal(w.id)}
+                            className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-semibold flex items-center gap-1"
+                          >
+                            <CheckCircle2 size={13} /> Approve &amp; Debit
+                          </button>
+                          <button
+                            onClick={() => handleDeclineWithdrawal(w.id)}
+                            className="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-semibold flex items-center gap-1"
+                          >
+                            <XCircle size={13} /> Decline
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+
         {/* Transactions Tab */}
         {tab === 'transactions' && (
           <div className="space-y-3">
-            <div className="flex gap-2">
+            <div className="flex flex-wrap gap-2">
               {['all', 'pending', 'successful', 'failed'].map((st) => (
                 <button
                   key={st}
@@ -260,11 +417,11 @@ export function AdminDashboardPage() {
             <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
               {visibleTxs.map((tx) => (
                 <div key={tx.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div>
-                    <p className="font-bold text-sm text-slate-900 dark:text-white">
+                  <div className="min-w-0">
+                    <p className="font-bold text-sm text-slate-900 dark:text-white truncate">
                       {tx.user_name || 'Client'} • {tx.type.replace(/_/g, ' ')}
                     </p>
-                    <p className="text-xs text-slate-500 font-mono">
+                    <p className="text-xs text-slate-500 font-mono truncate">
                       {tx.reference} • {formatMoney(tx.amount)} {tx.coin} •{' '}
                       <span className="uppercase font-bold">{tx.status}</span>
                     </p>
@@ -298,14 +455,14 @@ export function AdminDashboardPage() {
               <p className="p-8 text-center text-xs text-slate-500">No KYC submissions awaiting review.</p>
             ) : (
               kycUsers.map((k) => (
-                <div key={k.id} className="p-4 flex items-center justify-between gap-3">
-                  <div>
-                    <p className="font-bold text-sm">{k.name}</p>
-                    <p className="text-xs text-slate-500">
+                <div key={k.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-bold text-sm truncate">{k.name}</p>
+                    <p className="text-xs text-slate-500 truncate">
                       {k.email} • {k.kyc_doc_type || 'ID'} • Status: <strong className="uppercase">{k.kyc_status}</strong>
                     </p>
                   </div>
-                  <div className="flex gap-2">
+                  <div className="flex gap-2 shrink-0">
                     <button
                       onClick={async () => {
                         const updated = await api.approveKYC(k.id);
@@ -420,7 +577,7 @@ export function AdminDashboardPage() {
                           await api.deleteAdminCheck(c.id);
                           setChecks((prev) => prev.filter((x) => x.id !== c.id));
                         }}
-                        className="px-2 py-1 rounded-lg bg-red-50 text-red-600 ml-auto"
+                        className="px-2 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 ml-auto"
                       >
                         <Trash2 size={13} />
                       </button>
@@ -476,7 +633,7 @@ export function AdminDashboardPage() {
                           await api.deleteAdminGiftCard(g.id);
                           setGiftCards((prev) => prev.filter((x) => x.id !== g.id));
                         }}
-                        className="px-2 py-1 rounded-lg bg-red-50 text-red-600 ml-auto"
+                        className="px-2 py-1 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 ml-auto"
                       >
                         <Trash2 size={13} />
                       </button>
@@ -501,7 +658,7 @@ export function AdminDashboardPage() {
                   type="text"
                   value={addrEdits[a.coin_id] || ''}
                   onChange={(e) => setAddrEdits((prev) => ({ ...prev, [a.coin_id]: e.target.value }))}
-                  className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono"
+                  className="flex-1 min-w-0 w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono"
                 />
                 <button
                   onClick={() => handleAddressSave(a.coin_id)}
@@ -514,59 +671,225 @@ export function AdminDashboardPage() {
           </div>
         )}
 
-        {/* Support Chats */}
+        {/* Support Chats (Real-Time WebSocket Inbox) */}
         {tab === 'chats' && (
-          <div className="space-y-4">
-            {chatThreadUsers.length === 0 ? (
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-8 text-center text-xs text-slate-500">
-                No support conversations yet.
+          <div className="grid md:grid-cols-3 gap-4 items-start">
+            {/* Thread List */}
+            <div className="min-w-0 bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+              <div className="px-4 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+                <p className="font-bold text-xs uppercase tracking-wider text-slate-500">Client Threads</p>
+                <span className={`text-[11px] font-semibold ${wsConnected ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'}`}>
+                  {wsConnected ? 'Live Desk' : 'Syncing'}
+                </span>
               </div>
-            ) : (
-              chatThreadUsers.map((uid) => {
-                const thread = chats.filter((c) => c.userId === uid);
-                const first = thread[0];
-                return (
-                  <div
-                    key={uid}
-                    className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3"
-                  >
-                    <p className="font-bold text-sm">
-                      {first?.user_name || uid} <span className="text-xs font-normal text-slate-500">({first?.user_email})</span>
-                    </p>
-                    <div className="space-y-2 max-h-48 overflow-y-auto bg-slate-50 dark:bg-slate-950 rounded-xl p-3">
-                      {thread.map((m) => (
-                        <div key={m.id} className={`flex ${m.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
-                          <span
-                            className={`px-3 py-1.5 rounded-xl text-xs max-w-[80%] ${
-                              m.sender === 'admin'
-                                ? 'bg-blue-600 text-white'
-                                : 'bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700'
-                            }`}
-                          >
-                            {m.message}
-                          </span>
+              {chatThreadUsers.length === 0 ? (
+                <p className="p-6 text-center text-xs text-slate-500">No support conversations yet.</p>
+              ) : (
+                chatThreadUsers.map((uid) => {
+                  const thread = adminChats.filter((c) => c.userId === uid);
+                  const latest = thread[thread.length - 1];
+                  const first = thread[0];
+                  const clientObj = users.find((u) => u.id === uid);
+                  const pendingCount = adminWithdrawals.filter((w) => w.userId === uid && w.status === 'pending').length;
+                  const active = selectedThreadUserId === uid;
+                  const isUserTyping = Boolean(typingUsers[uid]?.isTyping);
+                  const clientName = clientObj?.name || first?.user_name || uid;
+                  return (
+                    <button
+                      key={uid}
+                      onClick={() => setActiveChatUserId(uid)}
+                      className={`w-full p-3.5 text-left transition-colors flex items-start gap-2.5 ${
+                        active ? 'bg-blue-50/90 dark:bg-blue-950/45' : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
+                      }`}
+                    >
+                      <div className="shrink-0 mt-0.5">
+                        <UserAvatar gender={clientObj?.gender} name={clientName} size={34} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="font-bold text-xs text-slate-900 dark:text-white truncate">
+                            {clientName}
+                          </p>
+                          {pendingCount > 0 && (
+                            <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 shrink-0">
+                              {pendingCount} pending
+                            </span>
+                          )}
                         </div>
-                      ))}
-                    </div>
-                    <div className="flex gap-2">
-                      <input
-                        type="text"
-                        value={replyText[uid] || ''}
-                        onChange={(e) => setReplyText((prev) => ({ ...prev, [uid]: e.target.value }))}
-                        placeholder="Send concierge reply..."
-                        className="flex-1 px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs"
-                      />
-                      <button
-                        onClick={() => handleReplySend(uid)}
-                        className="px-4 py-2 rounded-xl bg-blue-600 text-white text-xs font-semibold flex items-center gap-1"
-                      >
-                        <Send size={13} /> Reply
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
-            )}
+                        <p
+                          className={`text-[11px] truncate mt-0.5 ${
+                            isUserTyping ? 'text-blue-600 dark:text-blue-400 font-medium' : 'text-slate-500'
+                          }`}
+                        >
+                          {isUserTyping ? 'User is typing...' : latest?.message}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+
+            {/* Active Real-Time Thread */}
+            <div className="min-w-0 md:col-span-2 bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_12px_36px_-16px_rgba(15,23,42,0.18)] flex flex-col overflow-hidden min-h-[480px] max-h-[70vh]">
+              {!selectedThreadUserId ? (
+                <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
+                  <AgentAvatar size={46} />
+                  <p className="text-xs text-slate-500 mt-3">
+                    Select a client thread to respond in real time.
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {(() => {
+                    const thread = adminChats.filter((c) => c.userId === selectedThreadUserId);
+                    const client = users.find((u) => u.id === selectedThreadUserId);
+                    const clientWithdrawals = adminWithdrawals.filter(
+                      (w) => w.userId === selectedThreadUserId && w.status === 'pending'
+                    );
+                    const first = thread[0];
+                    const quickReplies = [
+                      'We have received your request and our settlement desk is verifying it now.',
+                      'Your withdrawal has been cleared and released for settlement.',
+                      'Please ensure your KYC verification is up to date so we can proceed.',
+                    ];
+                    return (
+                      <>
+                        <div className="relative overflow-hidden px-4 py-3.5 bg-gradient-to-r from-[#17337A] via-[#0F204F] to-[#09122E] text-white border-b border-blue-400/20 flex items-center justify-between gap-2">
+                          <SapphireWavePattern className="opacity-30" />
+                          <div className="relative z-10 flex items-center gap-3 min-w-0">
+                            <UserAvatar
+                              gender={client?.gender}
+                              name={client?.name || first?.user_name}
+                              size={36}
+                              className="ring-1 ring-white/25"
+                            />
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2">
+                                <p className="font-bold text-sm text-white truncate">
+                                  {client?.name || first?.user_name || selectedThreadUserId}
+                                </p>
+                                {client?.kyc_status && (
+                                  <span className="text-[10px] font-semibold uppercase text-blue-200">
+                                    · KYC: {client.kyc_status}
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-blue-100/80 font-mono truncate">
+                                {client?.email || first?.user_email || ''}
+                              </p>
+                            </div>
+                          </div>
+                          <button
+                            onClick={() => navigate(`/admin/user/${selectedThreadUserId}`)}
+                            className="relative z-10 px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white shrink-0"
+                          >
+                            Client Balances
+                          </button>
+                        </div>
+
+                        {clientWithdrawals.length > 0 && (
+                          <div className="px-4 py-2.5 bg-amber-50/85 dark:bg-amber-950/35 border-b border-amber-200 dark:border-amber-900/60 space-y-2">
+                            {clientWithdrawals.map((w) => (
+                              <div key={w.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <span className="font-semibold text-slate-900 dark:text-white">
+                                  Pending {w.method}: <span className="font-mono">{formatMoney(w.amount)} {w.currency}</span> → {w.destination}
+                                </span>
+                                <div className="flex gap-1.5">
+                                  <button
+                                    onClick={() => handleApproveWithdrawal(w.id)}
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-[11px] font-semibold"
+                                  >
+                                    Approve &amp; Debit
+                                  </button>
+                                  <button
+                                    onClick={() => handleDeclineWithdrawal(w.id)}
+                                    className="px-2.5 py-1 rounded-lg bg-red-600 text-white text-[11px] font-semibold"
+                                  >
+                                    Decline
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-[#F7F9FD] dark:bg-[#070C18]/75">
+                          {thread.map((m) => (
+                            <div key={m.id} className={`flex items-end gap-2 ${m.sender === 'admin' ? 'justify-end' : 'justify-start'}`}>
+                              {m.sender !== 'admin' && (
+                                <UserAvatar gender={client?.gender} name={client?.name || first?.user_name} size={26} />
+                              )}
+                              {m.sender === 'admin' && <AgentAvatar size={26} />}
+                              <div
+                                className={`px-3.5 py-2.5 rounded-2xl text-xs max-w-[80%] break-words shadow-xs ${
+                                  m.sender === 'admin'
+                                    ? 'bg-gradient-to-br from-[#1D4ED8] to-[#1E3A8A] text-white rounded-br-sm border border-blue-400/20'
+                                    : 'bg-white dark:bg-[#111A30] border border-slate-200/90 dark:border-slate-800 rounded-bl-sm'
+                                }`}
+                              >
+                                <p>{m.message}</p>
+                                <p className={`text-[10px] mt-1 font-mono ${m.sender === 'admin' ? 'text-blue-200' : 'text-slate-400'}`}>
+                                  {new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                          {typingUsers[selectedThreadUserId]?.isTyping && (
+                            <div className="flex flex-col items-start">
+                              <span className="text-[11px] font-medium text-blue-600 dark:text-blue-400 mb-1">
+                                {client?.name || first?.user_name || 'User'} is typing...
+                              </span>
+                              <div className="px-3.5 py-2.5 rounded-xl rounded-bl-sm bg-white dark:bg-[#111A30] border border-slate-200/90 dark:border-slate-800 inline-flex items-center gap-1">
+                                <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-bounce [animation-delay:-0.3s]" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-bounce [animation-delay:-0.15s]" />
+                                <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-bounce" />
+                              </div>
+                            </div>
+                          )}
+                          <div ref={chatBottomRef} />
+                        </div>
+
+                        <div className="px-3.5 py-2 border-t border-slate-200/70 dark:border-slate-800/80 bg-slate-50/80 dark:bg-[#091020]/80 flex gap-1.5 overflow-x-auto no-scrollbar">
+                          {quickReplies.map((qr, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => handleAdminReplyChange(selectedThreadUserId, qr)}
+                              className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-[11px] text-slate-600 dark:text-slate-300 hover:border-blue-500 whitespace-nowrap shrink-0"
+                            >
+                              {qr.slice(0, 38)}…
+                            </button>
+                          ))}
+                        </div>
+
+                        <form
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            handleReplySend(selectedThreadUserId);
+                          }}
+                          className="p-3 border-t border-slate-200/80 dark:border-slate-800/80 flex gap-2 bg-white dark:bg-[#0D1528]"
+                        >
+                          <input
+                            type="text"
+                            value={replyText[selectedThreadUserId] || ''}
+                            onChange={(e) => handleAdminReplyChange(selectedThreadUserId, e.target.value)}
+                            placeholder="Send live agent reply..."
+                            className="flex-1 min-w-0 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50 dark:bg-slate-900 text-xs focus:outline-none focus:border-blue-500"
+                          />
+                          <button
+                            type="submit"
+                            className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#1D4ED8] to-[#1E3A8A] text-white text-xs font-semibold flex items-center gap-1.5 shrink-0"
+                          >
+                            <Send size={13} /> Reply
+                          </button>
+                        </form>
+                      </>
+                    );
+                  })()}
+                </>
+              )}
+            </div>
           </div>
         )}
       </div>
@@ -670,7 +993,7 @@ export function AdminUserDetailPage() {
         {/* Adjust Balance Form */}
         <form onSubmit={handleUpdateBalance} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
           <h2 className="font-bold text-base">Adjust Client Balance</h2>
-          {msg && <p className="p-2.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs">{msg}</p>}
+          {msg && <p className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 text-xs">{msg}</p>}
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-slate-500 block mb-1">Asset / Currency</label>
@@ -749,14 +1072,14 @@ export function AdminUserDetailPage() {
         <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800">
           <div className="p-4 font-bold text-sm">Client Transaction History</div>
           {transactions.map((tx) => (
-            <div key={tx.id} className="p-4 flex items-center justify-between text-xs">
-              <div>
-                <p className="font-semibold capitalize">{tx.type.replace(/_/g, ' ')}</p>
-                <p className="text-slate-500 font-mono">
+            <div key={tx.id} className="p-4 flex items-center justify-between gap-3 text-xs">
+              <div className="min-w-0">
+                <p className="font-semibold capitalize truncate">{tx.type.replace(/_/g, ' ')}</p>
+                <p className="text-slate-500 font-mono truncate">
                   {tx.reference} • {tx.narration}
                 </p>
               </div>
-              <div className="text-right font-mono font-bold">
+              <div className="text-right font-mono font-bold shrink-0">
                 {formatMoney(tx.amount)} {tx.coin}
               </div>
             </div>

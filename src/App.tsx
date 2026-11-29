@@ -6,7 +6,6 @@ import { LoadingSpinner } from './components/LayoutChrome';
 import {
   CardSuccessModal,
   DepositChoiceModal,
-  LiveChatWidget,
   SendChoiceModal,
   TransactionDetailModal,
   TransferSuccessModal,
@@ -65,6 +64,8 @@ import {
   WalletAddressesPage,
 } from './pages/SettingsAndProfilePages';
 import { AdminDashboardPage, AdminUserDetailPage } from './pages/AdminPages';
+import SupportPage from './pages/SupportPage';
+import MovableLiveChatButton from './components/MovableLiveChatButton';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useApp();
@@ -144,6 +145,7 @@ function AppShell() {
         <Route path="/profile" element={<ProtectedRoute><ProfilePage /></ProtectedRoute>} />
         <Route path="/kyc" element={<ProtectedRoute><KycPage /></ProtectedRoute>} />
         <Route path="/notifications" element={<ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+        <Route path="/support" element={<SupportPage />} />
 
         {/* Admin Console */}
         <Route path="/admin" element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
@@ -153,6 +155,7 @@ function AppShell() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
 
+      <MovableLiveChatButton />
       <DepositChoiceModal />
       <SendChoiceModal />
       <TransferSuccessModal />
@@ -162,7 +165,6 @@ function AppShell() {
         isOpen={showTransactionModal}
         onClose={() => setShowTransactionModal(false)}
       />
-      <LiveChatWidget />
     </>
   );
 }

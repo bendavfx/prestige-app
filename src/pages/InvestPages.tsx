@@ -25,45 +25,49 @@ import {
 } from '../data/constants';
 import { InvestmentPlan, Transaction } from '../types';
 import { LoadingSpinner } from '../components/LayoutChrome';
-import { CoinIcon, FlagIcon } from '../components/BrandAssets';
+import { AtmosphericBackdrop, CoinIcon, FlagIcon, SapphireWavePattern } from '../components/BrandAssets';
 
 export function InvestPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-3 sticky top-0 z-20">
+    <div className="relative min-h-screen bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 pb-24 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-20 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-3">
         <button
           onClick={() => navigate('/dashboard')}
-          className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300"
+          className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
         >
           <ArrowLeft size={18} />
         </button>
         <div>
           <h1 className="font-bold text-lg text-slate-900 dark:text-white">Institutional Investments</h1>
-          <p className="text-xs text-slate-500">Select a managed cash or digital asset yield tier</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Select a managed cash or digital asset yield tier</p>
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-5">
-        <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 rounded-3xl p-6 text-white shadow-xl">
-          <p className="text-xs uppercase tracking-widest text-blue-300 font-semibold">Structured Wealth Management</p>
-          <h2 className="text-2xl font-bold mt-1">Structured Cash & Crypto Portfolios</h2>
-          <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-            Automated daily yield distributions with institutional treasury custody and instant maturity liquidity.
-          </p>
+      <div className="relative z-10 max-w-2xl mx-auto p-4 sm:p-6 space-y-5">
+        <div className="relative overflow-hidden rounded-3xl p-6 text-white shadow-2xl shadow-blue-950/25 border border-blue-400/20 bg-gradient-to-br from-[#1C3D8F] via-[#102359] to-[#09122E]">
+          <SapphireWavePattern />
+          <div className="relative z-10">
+            <p className="text-xs uppercase tracking-widest text-blue-300 font-semibold">Structured Wealth Management</p>
+            <h2 className="text-2xl font-bold mt-1">Structured Cash & Crypto Portfolios</h2>
+            <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+              Automated daily yield distributions with institutional treasury custody and instant maturity liquidity.
+            </p>
+          </div>
         </div>
 
         <div className="grid sm:grid-cols-2 gap-4">
           <button
             onClick={() => navigate('/invest/cash')}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-left hover:border-blue-500 transition-all group"
+            className="h-full flex flex-col bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] rounded-3xl p-5 text-left hover:border-blue-500/70 transition-all group"
           >
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 flex items-center justify-center">
+            <div className="flex items-center justify-between mb-3 w-full">
+              <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 flex items-center justify-center shrink-0">
                 <Banknote size={22} />
               </div>
-              <ArrowRight size={18} className="text-slate-400 group-hover:text-blue-600" />
+              <ArrowRight size={18} className="text-slate-400 group-hover:text-blue-600 shrink-0" />
             </div>
             <h3 className="font-bold text-base text-slate-900 dark:text-white">Invest Cash (Fiat)</h3>
             <p className="text-xs text-slate-500 mt-1">Earn 1.5%–2.2% daily or 10% maturity yields on USD, EUR, GBP & CAD.</p>
@@ -71,13 +75,13 @@ export function InvestPage() {
 
           <button
             onClick={() => navigate('/invest/crypto')}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-left hover:border-blue-500 transition-all group"
+            className="h-full flex flex-col bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] rounded-3xl p-5 text-left hover:border-blue-500/70 transition-all group"
           >
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 flex items-center justify-center">
+            <div className="flex items-center justify-between mb-3 w-full">
+              <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-950/50 text-blue-600 flex items-center justify-center shrink-0">
                 <Coins size={22} />
               </div>
-              <ArrowRight size={18} className="text-slate-400 group-hover:text-blue-600" />
+              <ArrowRight size={18} className="text-slate-400 group-hover:text-blue-600 shrink-0" />
             </div>
             <h3 className="font-bold text-base text-slate-900 dark:text-white">Invest Crypto</h3>
             <p className="text-xs text-slate-500 mt-1">Deploy BTC, ETH, USDT, SOL & BNB into algorithmic staking vaults.</p>
@@ -85,13 +89,13 @@ export function InvestPage() {
 
           <button
             onClick={() => navigate('/invest/my')}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-left hover:border-blue-500 transition-all group"
+            className="h-full flex flex-col bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] rounded-3xl p-5 text-left hover:border-blue-500/70 transition-all group"
           >
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 flex items-center justify-center">
+            <div className="flex items-center justify-between mb-3 w-full">
+              <div className="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/50 text-indigo-600 flex items-center justify-center shrink-0">
                 <PieChart size={22} />
               </div>
-              <ArrowRight size={18} className="text-slate-400 group-hover:text-blue-600" />
+              <ArrowRight size={18} className="text-slate-400 group-hover:text-blue-600 shrink-0" />
             </div>
             <h3 className="font-bold text-base text-slate-900 dark:text-white">My Active Portfolios</h3>
             <p className="text-xs text-slate-500 mt-1">Monitor accrued daily payouts, maturity progress, and historical yield.</p>
@@ -99,13 +103,13 @@ export function InvestPage() {
 
           <button
             onClick={() => navigate('/calculate-profit')}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-left hover:border-blue-500 transition-all group"
+            className="h-full flex flex-col bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] rounded-3xl p-5 text-left hover:border-blue-500/70 transition-all group"
           >
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-11 h-11 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 flex items-center justify-center">
+            <div className="flex items-center justify-between mb-3 w-full">
+              <div className="w-11 h-11 rounded-xl bg-amber-50 dark:bg-amber-950/50 text-amber-600 flex items-center justify-center shrink-0">
                 <Calculator size={22} />
               </div>
-              <ArrowRight size={18} className="text-slate-400 group-hover:text-blue-600" />
+              <ArrowRight size={18} className="text-slate-400 group-hover:text-blue-600 shrink-0" />
             </div>
             <h3 className="font-bold text-base text-slate-900 dark:text-white">Profit Calculator</h3>
             <p className="text-xs text-slate-500 mt-1">Model projected ROI across all Prestige institutional plans.</p>
@@ -172,12 +176,13 @@ function InvestSubscribeFlow({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center justify-between sticky top-0 z-20">
+    <div className="relative min-h-screen bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 pb-24 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-20 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/invest')}
-            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300"
+            className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
           >
             <ArrowLeft size={18} />
           </button>
@@ -185,29 +190,29 @@ function InvestSubscribeFlow({
             <h1 className="font-bold text-lg text-slate-900 dark:text-white">
               {mode === 'cash' ? 'Invest Cash Plans' : 'Invest Crypto Plans'}
             </h1>
-            <p className="text-xs text-slate-500">Select wallet currency & investment tier</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Select wallet currency & investment tier</p>
           </div>
         </div>
         <button
           onClick={() => navigate('/invest/my')}
-          className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0"
+          className="px-3 py-1.5 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 text-xs font-semibold text-slate-700 dark:text-slate-200 whitespace-nowrap shrink-0"
         >
           My Plans
         </button>
       </div>
 
-      <div className="max-w-3xl mx-auto p-4 sm:p-6 space-y-6">
+      <div className="relative z-10 max-w-3xl mx-auto p-4 sm:p-6 space-y-6">
         {/* Wallet Selector Bar */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             {mode === 'cash' ? (
               <FlagIcon currency={selectedCurrency} size={36} />
             ) : (
               <CoinIcon symbol={selectedCurrency} size={36} />
             )}
-            <div>
+            <div className="min-w-0">
               <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Active Funding Wallet</p>
-              <p className="font-mono font-bold text-lg text-slate-900 dark:text-white">
+              <p className="font-mono tabular-nums font-bold text-lg text-slate-900 dark:text-white truncate">
                 {mode === 'cash' ? formatMoney(walletBal) : formatBalanceShort(walletBal)} {selectedCurrency}
               </p>
             </div>
@@ -216,7 +221,7 @@ function InvestSubscribeFlow({
           <select
             value={selectedCurrency}
             onChange={(e) => setSelectedCurrency(e.target.value)}
-            className="px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold"
+            className="w-full sm:w-auto min-w-0 max-w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold"
           >
             {currencies.map((c) => {
               const bal = balances.find((b) => b.coin.toUpperCase() === c.toUpperCase())?.balance || 0;
@@ -234,10 +239,10 @@ function InvestSubscribeFlow({
           {plans.map((plan) => (
             <div
               key={plan.id}
-              className={`bg-white dark:bg-slate-900 rounded-2xl p-5 border flex flex-col justify-between transition-all ${
+              className={`bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl p-5 border flex flex-col justify-between transition-all shadow-[0_10px_28px_-14px_rgba(15,23,42,0.14)] ${
                 plan.featured
-                  ? 'border-blue-600 shadow-lg ring-1 ring-blue-600/20'
-                  : 'border-slate-200 dark:border-slate-800'
+                  ? 'border-blue-500/80 ring-1 ring-blue-500/25 shadow-blue-950/15'
+                  : 'border-slate-200/90 dark:border-slate-800/80'
               }`}
             >
               <div>
@@ -257,25 +262,25 @@ function InvestSubscribeFlow({
                 </div>
 
                 <div className="space-y-2 text-xs border-t border-slate-100 dark:border-slate-800 pt-3 mb-5">
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-slate-500">Duration</span>
-                    <span className="font-semibold text-slate-800 dark:text-slate-200">{plan.duration}</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200 text-right">{plan.duration}</span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-slate-500">Minimum</span>
-                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-200 text-right">
                       {mode === 'cash' ? `$${plan.min.toLocaleString()}` : `${plan.min} ${selectedCurrency}`}
                     </span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-slate-500">Maximum</span>
-                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">
+                    <span className="font-mono font-semibold text-slate-800 dark:text-slate-200 text-right">
                       {mode === 'cash' ? `$${plan.max.toLocaleString()}` : `${plan.max} ${selectedCurrency}`}
                     </span>
                   </div>
-                  <div className="flex justify-between">
+                  <div className="flex justify-between gap-2">
                     <span className="text-slate-500">Liquidity</span>
-                    <span className="text-emerald-600 font-semibold">{plan.withdrawal}</span>
+                    <span className="text-emerald-600 font-semibold text-right">{plan.withdrawal}</span>
                   </div>
                 </div>
               </div>
@@ -299,11 +304,11 @@ function InvestSubscribeFlow({
       {/* Allocation Modal */}
       {selectedPlan && (
         <div
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-900/60 p-0 sm:p-4"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-0 sm:p-4"
           onClick={() => setSelectedPlan(null)}
         >
           <div
-            className="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800"
+            className="w-full max-w-md bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border border-slate-200/90 dark:border-slate-800/80"
             onClick={(e) => e.stopPropagation()}
           >
             {successRef ? (
@@ -364,7 +369,7 @@ function InvestSubscribeFlow({
                       <span className="font-semibold text-slate-600 dark:text-slate-400">
                         Amount ({selectedCurrency})
                       </span>
-                      <span className="font-mono text-slate-500">
+                      <span className="tabular-nums text-slate-500">
                         Available: {mode === 'cash' ? formatMoney(walletBal) : formatBalanceShort(walletBal)}
                       </span>
                     </div>
@@ -373,7 +378,7 @@ function InvestSubscribeFlow({
                       step="any"
                       value={amount}
                       onChange={(e) => setAmount(e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono font-bold text-lg"
+                      className="w-full min-w-0 px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold tabular-nums text-lg"
                       required
                     />
                     <div className="grid grid-cols-4 gap-2 mt-2">
@@ -465,37 +470,38 @@ export function MyInvestmentsPage() {
   if (loading) return <LoadingSpinner fullScreen />;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center justify-between sticky top-0 z-20">
+    <div className="relative min-h-screen bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 pb-24 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-20 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/invest')}
-            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300"
+            className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
           >
             <ArrowLeft size={18} />
           </button>
           <div>
             <h1 className="font-bold text-lg text-slate-900 dark:text-white">My Active Portfolios</h1>
-            <p className="text-xs text-slate-500">Tracked institutional positions & accrued yield</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Tracked institutional positions & accrued yield</p>
           </div>
         </div>
         <button
           onClick={() => navigate('/invest/cash')}
-          className="px-3.5 py-2 bg-slate-900 dark:bg-blue-600 text-white rounded-xl text-xs font-semibold whitespace-nowrap shrink-0"
+          className="px-3.5 py-2 bg-gradient-to-r from-[#16347D] to-[#1D4ED8] text-white rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 shadow-sm"
         >
           New Position
         </button>
       </div>
 
-      <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-4">
+      <div className="relative z-10 max-w-2xl mx-auto p-4 sm:p-6 space-y-4">
         {investments.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-3">
-            <TrendingUp size={32} className="mx-auto text-slate-400" />
+          <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.14)] p-8 text-center space-y-3">
+            <TrendingUp size={32} className="mx-auto text-blue-500" />
             <h2 className="font-bold text-base text-slate-900 dark:text-white">No Active Investments</h2>
             <p className="text-xs text-slate-500">Start allocating fiat or digital assets to earn daily institutional returns.</p>
             <button
               onClick={() => navigate('/invest')}
-              className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-semibold"
+              className="px-5 py-2.5 bg-gradient-to-r from-[#16347D] to-[#1D4ED8] text-white rounded-xl text-xs font-semibold shadow-sm"
             >
               Browse Plans
             </button>
@@ -521,19 +527,19 @@ export function MyInvestmentsPage() {
             return (
               <div
                 key={tx.id}
-                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4"
+                className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.14)] p-5 space-y-4"
               >
-                <div className="flex items-start justify-between">
-                  <div>
-                    <p className="font-bold text-base text-slate-900 dark:text-white">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="font-bold text-base text-slate-900 dark:text-white truncate">
                       {meta.planName || 'Structured Yield Plan'}
                     </p>
-                    <p className="text-xs text-slate-500 mt-0.5">
+                    <p className="text-xs text-slate-500 mt-0.5 break-words">
                       {meta.rate || '1.5'}% {meta.period || 'Daily'} • {meta.duration || '7 Days'} • Ref {tx.reference}
                     </p>
                   </div>
                   <span
-                    className={`text-xs font-bold uppercase ${
+                    className={`text-xs font-bold uppercase shrink-0 ${
                       completed ? 'text-emerald-600' : 'text-blue-600 dark:text-blue-400'
                     }`}
                   >
@@ -542,21 +548,21 @@ export function MyInvestmentsPage() {
                 </div>
 
                 <div className="grid grid-cols-3 gap-3 bg-slate-50 dark:bg-slate-950 rounded-xl p-3 text-xs border border-slate-100 dark:border-slate-800">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-slate-500">Principal</p>
-                    <p className="font-mono font-bold text-slate-900 dark:text-white mt-0.5">
+                    <p className="font-mono font-bold text-slate-900 dark:text-white mt-0.5 truncate">
                       {formatMoney(tx.amount)} {tx.coin}
                     </p>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-slate-500">Accrued Yield</p>
-                    <p className="font-mono font-bold text-emerald-600 mt-0.5">
+                    <p className="font-mono font-bold text-emerald-600 mt-0.5 truncate">
                       +{formatMoney(totalYield)} {tx.coin}
                     </p>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-slate-500">Cycle Day</p>
-                    <p className="font-mono font-bold text-slate-900 dark:text-white mt-0.5">
+                    <p className="font-mono font-bold text-slate-900 dark:text-white mt-0.5 truncate">
                       {elapsed} / {durationDays}
                     </p>
                   </div>

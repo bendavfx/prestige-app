@@ -3,23 +3,18 @@ import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowLeftRight,
-  Building2,
   Check,
-  CheckCircle2,
   Copy,
-  FileCheck,
-  Gift,
-  Landmark,
-  ShieldCheck,
   Upload,
   UserCheck,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { api } from '../services/api';
 import { FIAT_CURRENCIES, FIAT_USD_VALUES, GIFT_CARD_BRANDS, formatMoney } from '../data/constants';
-import { FlagIcon, PaymentBrandMark } from '../components/BrandAssets';
-import { BottomNav, PinModal } from '../components/LayoutChrome';
-import { WithdrawalSupportNotice } from '../components/GlobalModals';
+import { AtmosphericBackdrop, FlagIcon, PaymentBrandMark, RealisticActionIcon } from '../components/BrandAssets';
+import { BottomNav } from '../components/LayoutChrome';
+import { WithdrawalAgentPanel } from '../components/WithdrawalAgentCard';
+import { KycRequiredNotice, isKycVerified } from '../components/KycGate';
 import { BeneficiaryItem } from '../types';
 
 export function DepositCashPage() {
@@ -104,43 +99,45 @@ export function DepositCashPage() {
   ];
 
   return (
-    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-4 sticky top-0 z-30">
+    <div className="relative min-h-screen pb-24 bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-30 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-4">
         <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
           <ArrowLeft size={18} />
         </button>
         <h1 className="font-bold text-lg">Deposit Cash</h1>
       </div>
 
-      <div className="max-w-md mx-auto p-4 space-y-5">
-        <div className="bg-slate-200/70 dark:bg-slate-900 rounded-2xl p-1 flex gap-1">
+      <div className="relative z-10 max-w-md mx-auto p-4 space-y-5">
+        {!isKycVerified(user) ? (
+          <KycRequiredNotice user={user} action="deposit cash, checks, or gift cards" />
+        ) : (
+          <>
+        <div className="bg-slate-200/70 dark:bg-slate-900 rounded-2xl p-1 grid grid-cols-3 gap-1">
           {[
-            { id: 'wire', label: 'Bank Wire', icon: Landmark },
-            { id: 'check', label: 'Mobile Check', icon: FileCheck },
-            { id: 'gift', label: 'Gift Card', icon: Gift },
-          ].map((item) => {
-            const Icon = item.icon;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setTab(item.id as typeof tab)}
-                className={`flex-1 py-2.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all ${
-                  tab === item.id
-                    ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
-                    : 'text-slate-500'
-                }`}
-              >
-                <Icon size={14} />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+            { id: 'wire', label: 'Bank Wire', iconName: 'bank' as const },
+            { id: 'check', label: 'Check', iconName: 'check_deposit' as const },
+            { id: 'gift', label: 'Gift Card', iconName: 'gift_card' as const },
+          ].map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setTab(item.id as typeof tab)}
+              className={`min-h-[42px] py-2 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-all ${
+                tab === item.id
+                  ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-sm'
+                  : 'text-slate-500'
+              }`}
+            >
+              <RealisticActionIcon name={item.iconName} size={18} />
+              <span>{item.label}</span>
+            </button>
+          ))}
         </div>
 
         {tab === 'wire' && (
-          <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+          <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-5 space-y-4">
             <div>
-              <h2 className="font-bold text-base">Direct Wire & ACH Instructions</h2>
+              <h2 className="font-bold text-base">Direct Wire &amp; ACH Instructions</h2>
               <p className="text-xs text-slate-500 mt-1">
                 Transfer funds from any domestic or international bank into your dedicated Prestige vault.
               </p>
@@ -165,27 +162,27 @@ export function DepositCashPage() {
         )}
 
         {tab === 'check' && (
-          <form onSubmit={handleCheckSubmit} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+          <form onSubmit={handleCheckSubmit} className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-5 space-y-4">
             <h2 className="font-bold text-base">Mobile Check Deposit</h2>
             {checkMessage && (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
                 {checkMessage}
               </div>
             )}
             <div className="grid grid-cols-3 gap-2">
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs text-slate-500 mb-1">Currency</label>
                 <select
                   value={checkCurrency}
                   onChange={(e) => setCheckCurrency(e.target.value)}
-                  className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
+                  className="w-full min-w-0 px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
                 >
                   {FIAT_CURRENCIES.slice(0, 4).map((f) => (
                     <option key={f.symbol} value={f.symbol}>{f.symbol}</option>
                   ))}
                 </select>
               </div>
-              <div className="col-span-2">
+              <div className="col-span-2 min-w-0">
                 <label className="block text-xs text-slate-500 mb-1">Check Amount</label>
                 <input
                   type="number"
@@ -194,7 +191,7 @@ export function DepositCashPage() {
                   value={checkAmount}
                   onChange={(e) => setCheckAmount(e.target.value)}
                   placeholder="0.00"
-                  className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono"
+                  className="w-full min-w-0 px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold tabular-nums"
                 />
               </div>
             </div>
@@ -206,11 +203,11 @@ export function DepositCashPage() {
                 value={checkNumber}
                 onChange={(e) => setCheckNumber(e.target.value)}
                 placeholder="e.g. 104829"
-                className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono"
+                className="w-full min-w-0 px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
-              <label className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-4 text-center cursor-pointer hover:border-blue-500">
+              <label className="min-h-[96px] flex flex-col items-center justify-center border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-4 text-center cursor-pointer hover:border-blue-500">
                 <Upload size={18} className="mx-auto text-slate-400 mb-1" />
                 <span className="text-xs font-medium text-slate-500 block">
                   {checkFront ? 'Front Attached' : 'Front of Check'}
@@ -222,7 +219,7 @@ export function DepositCashPage() {
                   onChange={(e) => setCheckFront(e.target.files?.[0]?.name || 'front.jpg')}
                 />
               </label>
-              <label className="border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-4 text-center cursor-pointer hover:border-blue-500">
+              <label className="min-h-[96px] flex flex-col items-center justify-center border-2 border-dashed border-slate-200 dark:border-slate-700 rounded-xl p-4 text-center cursor-pointer hover:border-blue-500">
                 <Upload size={18} className="mx-auto text-slate-400 mb-1" />
                 <span className="text-xs font-medium text-slate-500 block">
                   {checkBack ? 'Back Attached' : 'Back of Check'}
@@ -246,10 +243,10 @@ export function DepositCashPage() {
         )}
 
         {tab === 'gift' && (
-          <form onSubmit={handleGiftSubmit} className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+          <form onSubmit={handleGiftSubmit} className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-5 space-y-4">
             <h2 className="font-bold text-base">Redeem Gift Card</h2>
             {giftMessage && (
-              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+              <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
                 {giftMessage}
               </div>
             )}
@@ -273,7 +270,7 @@ export function DepositCashPage() {
                 value={giftAmount}
                 onChange={(e) => setGiftAmount(e.target.value)}
                 placeholder="100.00"
-                className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono"
+                className="w-full px-3 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold tabular-nums"
               />
             </div>
             <div>
@@ -296,6 +293,8 @@ export function DepositCashPage() {
             </button>
           </form>
         )}
+          </>
+        )}
       </div>
 
       <BottomNav />
@@ -305,24 +304,29 @@ export function DepositCashPage() {
 
 export function SendCashPage() {
   const navigate = useNavigate();
+  const { user } = useApp();
 
   return (
-    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-4 sticky top-0 z-30">
+    <div className="relative min-h-screen pb-24 bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-30 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-4">
         <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
           <ArrowLeft size={18} />
         </button>
         <h1 className="font-bold text-lg">Send Cash</h1>
       </div>
 
-      <div className="max-w-md mx-auto p-4 space-y-3 mt-2">
-        <WithdrawalSupportNotice />
+      <div className="relative z-10 max-w-md mx-auto p-4 space-y-3 mt-2">
+        {!isKycVerified(user) ? (
+          <KycRequiredNotice user={user} action="withdraw funds" />
+        ) : (
+          <>
         <button
           onClick={() => navigate('/send-bank-transfer')}
-          className="w-full flex items-center gap-4 p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-blue-500 text-left"
+          className="w-full flex items-center gap-4 p-4 bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] hover:border-blue-500 text-left"
         >
-          <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-700 dark:text-slate-200">
-            <Building2 size={22} />
+          <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
+            <RealisticActionIcon name="bank" size={32} />
           </div>
           <div>
             <h2 className="font-bold text-sm">Bank Transfer / Wire</h2>
@@ -332,12 +336,12 @@ export function SendCashPage() {
 
         <button
           onClick={() => navigate('/send-cashapp')}
-          className="w-full flex items-center gap-4 p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-emerald-500 text-left"
+          className="w-full flex items-center gap-4 p-4 bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] hover:border-emerald-500 text-left"
         >
-          <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 flex items-center justify-center shrink-0">
             <PaymentBrandMark brand="cashapp" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="font-bold text-sm">Cash App</h2>
             <p className="text-xs text-slate-500">Send instantly via $Cashtag</p>
           </div>
@@ -345,16 +349,18 @@ export function SendCashPage() {
 
         <button
           onClick={() => navigate('/send-paypal')}
-          className="w-full flex items-center gap-4 p-4 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 hover:border-blue-500 text-left"
+          className="w-full flex items-center gap-4 p-4 bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] hover:border-blue-500 text-left"
         >
-          <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center">
+          <div className="w-12 h-12 rounded-xl bg-blue-50 dark:bg-blue-950/40 flex items-center justify-center shrink-0">
             <PaymentBrandMark brand="paypal" />
           </div>
-          <div>
+          <div className="min-w-0">
             <h2 className="font-bold text-sm">PayPal</h2>
             <p className="text-xs text-slate-500">Send funds using PayPal email or handle</p>
           </div>
         </button>
+          </>
+        )}
       </div>
 
       <BottomNav />
@@ -364,7 +370,7 @@ export function SendCashPage() {
 
 export function SendBankTransferPage() {
   const navigate = useNavigate();
-  const { balances, refreshBalances, setTransferDetails, setShowTransferSuccess } = useApp();
+  const { user, balances } = useApp();
   const [beneficiaries, setBeneficiaries] = useState<BeneficiaryItem[]>([]);
   const [form, setForm] = useState({
     currency: 'USD',
@@ -375,9 +381,6 @@ export function SendBankTransferPage() {
     narration: '',
     saveBeneficiary: false,
   });
-  const [pinOpen, setPinOpen] = useState(false);
-  const [pinError, setPinError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
     api.getBeneficiaries().then(setBeneficiaries).catch(() => {});
@@ -385,62 +388,21 @@ export function SendBankTransferPage() {
 
   const avail = balances.find((b) => b.coin.toUpperCase() === form.currency)?.balance || 0;
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    setPinError('Contact support for withdrawals.');
-  };
-
-  const handlePinConfirm = async (pin: string) => {
-    setSubmitting(true);
-    setPinError('');
-    try {
-      const res = await api.sendCash({
-        currency: form.currency,
-        amount: parseFloat(form.amount),
-        recipientName: form.recipientName,
-        accountNumber: form.accountNumber,
-        bankName: form.bankName,
-        narration: form.narration || 'Bank Wire Transfer',
-        transferType: 'bank_transfer',
-        pin,
-      });
-      if (form.saveBeneficiary) {
-        await api.addBeneficiary({
-          name: form.recipientName,
-          accountNumber: form.accountNumber,
-          bankName: form.bankName,
-        }).catch(() => {});
-      }
-      await refreshBalances();
-      setPinOpen(false);
-      setTransferDetails({
-        type: 'Bank Transfer',
-        amount: form.amount,
-        currency: form.currency,
-        recipientName: form.recipientName,
-        accountNumber: form.accountNumber,
-        bankName: form.bankName,
-        narration: form.narration,
-        reference: res.reference,
-      });
-      setShowTransferSuccess(true);
-    } catch (err: unknown) {
-      setPinError(err instanceof Error ? err.message : 'Transfer failed');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
-    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-4 sticky top-0 z-30">
+    <div className="relative min-h-screen pb-24 bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-30 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-4">
         <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
           <ArrowLeft size={18} />
         </button>
         <h1 className="font-bold text-lg">Bank Transfer</h1>
       </div>
 
-      <div className="max-w-md mx-auto p-4 space-y-5">
+      <div className="relative z-10 max-w-md mx-auto p-4 space-y-5">
+        {!isKycVerified(user) ? (
+          <KycRequiredNotice user={user} action="withdraw via bank transfer" />
+        ) : (
+          <>
         {beneficiaries.length > 0 && (
           <div>
             <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider block mb-2">
@@ -474,11 +436,7 @@ export function SendBankTransferPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <WithdrawalSupportNotice />
-          {pinError && !pinOpen && (
-            <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs">{pinError}</div>
-          )}
+        <div className="space-y-4">
 
           <div>
             <label className="block text-sm font-medium mb-1">Currency</label>
@@ -537,7 +495,7 @@ export function SendBankTransferPage() {
           <div>
             <div className="flex justify-between mb-1">
               <label className="text-sm font-medium">Amount</label>
-              <span className="text-xs text-slate-400 font-mono">Available: {formatMoney(avail)} {form.currency}</span>
+              <span className="text-xs text-slate-400 tabular-nums">Available: {formatMoney(avail)} {form.currency}</span>
             </div>
             <input
               type="number"
@@ -546,7 +504,7 @@ export function SendBankTransferPage() {
               value={form.amount}
               onChange={(e) => setForm((p) => ({ ...p, amount: e.target.value }))}
               placeholder="0.00"
-              className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-lg font-mono font-bold"
+              className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-lg font-bold tabular-nums"
             />
           </div>
 
@@ -571,19 +529,19 @@ export function SendBankTransferPage() {
             <span>Save recipient to beneficiaries list</span>
           </label>
 
-          <button type="submit" className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-sm">
-            Continue to PIN Authorization
-          </button>
-        </form>
+          <WithdrawalAgentPanel
+            method="Bank Transfer / Wire"
+            currency={form.currency}
+            amount={form.amount}
+            destination={[form.bankName, form.accountNumber, form.recipientName].filter(Boolean).join(' · ')}
+            narration={form.narration}
+            buttonLabel="Chat with Agent to Withdraw via Bank"
+          />
+        </div>
+          </>
+        )}
       </div>
 
-      <PinModal
-        isOpen={pinOpen}
-        loading={submitting}
-        error={pinError}
-        onConfirm={handlePinConfirm}
-        onClose={() => setPinOpen(false)}
-      />
       <BottomNav />
     </div>
   );
@@ -591,51 +549,17 @@ export function SendBankTransferPage() {
 
 export function SendPayPalPage() {
   const navigate = useNavigate();
-  const { balances, refreshBalances, setTransferDetails, setShowTransferSuccess } = useApp();
+  const { user, balances } = useApp();
   const [tag, setTag] = useState('');
   const [currency, setCurrency] = useState('USD');
   const [amount, setAmount] = useState('');
-  const [pinOpen, setPinOpen] = useState(false);
-  const [pinError, setPinError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
 
   const avail = balances.find((b) => b.coin.toUpperCase() === currency)?.balance || 0;
 
-  const handleConfirm = async (pin: string) => {
-    setSubmitting(true);
-    setPinError('');
-    try {
-      const res = await api.sendCash({
-        currency,
-        amount: parseFloat(amount),
-        recipientName: tag,
-        accountNumber: tag,
-        bankName: 'PayPal',
-        narration: `PayPal payout to ${tag}`,
-        transferType: 'paypal',
-        pin,
-      });
-      await refreshBalances();
-      setPinOpen(false);
-      setTransferDetails({
-        type: 'PayPal Transfer',
-        amount,
-        currency,
-        recipientName: tag,
-        bankName: 'PayPal',
-        reference: res.reference,
-      });
-      setShowTransferSuccess(true);
-    } catch (err: unknown) {
-      setPinError(err instanceof Error ? err.message : 'Transfer failed');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
-    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-4 sticky top-0 z-30">
+    <div className="relative min-h-screen pb-24 bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-30 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-4">
         <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
           <ArrowLeft size={18} />
         </button>
@@ -645,22 +569,15 @@ export function SendPayPalPage() {
         </div>
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          setPinError('Contact support for withdrawals.');
-        }}
-        className="max-w-md mx-auto p-4 space-y-5 mt-2"
-      >
-        <WithdrawalSupportNotice />
-        {pinError && !pinOpen && (
-          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs">{pinError}</div>
-        )}
+      <div className="relative z-10 max-w-md mx-auto p-4 space-y-5 mt-2">
+        {!isKycVerified(user) ? (
+          <KycRequiredNotice user={user} action="withdraw via PayPal" />
+        ) : (
+          <>
         <div>
           <label className="block text-sm font-medium mb-1.5">Recipient&apos;s PayPal Email or Username</label>
           <input
             type="text"
-            required
             value={tag}
             onChange={(e) => setTag(e.target.value)}
             placeholder="e.g. john@email.com or @johndoe"
@@ -687,30 +604,28 @@ export function SendPayPalPage() {
         <div>
           <div className="flex justify-between mb-1.5">
             <label className="text-sm font-medium">Amount</label>
-            <span className="text-xs text-slate-400 font-mono">Available: {formatMoney(avail)} {currency}</span>
+            <span className="text-xs text-slate-400 tabular-nums">Available: {formatMoney(avail)} {currency}</span>
           </div>
           <input
             type="number"
             step="any"
-            required
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="0.00"
-            className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-lg font-mono font-bold"
+            className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-lg font-bold tabular-nums"
           />
         </div>
-        <button type="submit" className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-sm">
-          Send via PayPal
-        </button>
-      </form>
+        <WithdrawalAgentPanel
+          method="PayPal"
+          currency={currency}
+          amount={amount}
+          destination={tag}
+          buttonLabel="Chat with Agent to Withdraw via PayPal"
+        />
+          </>
+        )}
+      </div>
 
-      <PinModal
-        isOpen={pinOpen}
-        loading={submitting}
-        error={pinError}
-        onConfirm={handleConfirm}
-        onClose={() => setPinOpen(false)}
-      />
       <BottomNav />
     </div>
   );
@@ -718,51 +633,17 @@ export function SendPayPalPage() {
 
 export function SendCashAppPage() {
   const navigate = useNavigate();
-  const { balances, refreshBalances, setTransferDetails, setShowTransferSuccess } = useApp();
+  const { user, balances } = useApp();
   const [tag, setTag] = useState('');
   const [currency, setCurrency] = useState('USD');
   const [amount, setAmount] = useState('');
-  const [pinOpen, setPinOpen] = useState(false);
-  const [pinError, setPinError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
 
   const avail = balances.find((b) => b.coin.toUpperCase() === currency)?.balance || 0;
 
-  const handleConfirm = async (pin: string) => {
-    setSubmitting(true);
-    setPinError('');
-    try {
-      const res = await api.sendCash({
-        currency,
-        amount: parseFloat(amount),
-        recipientName: `$${tag}`,
-        accountNumber: `$${tag}`,
-        bankName: 'Cash App',
-        narration: `Cash App payout to $${tag}`,
-        transferType: 'cashapp',
-        pin,
-      });
-      await refreshBalances();
-      setPinOpen(false);
-      setTransferDetails({
-        type: 'Cash App Transfer',
-        amount,
-        currency,
-        recipientName: `$${tag}`,
-        bankName: 'Cash App',
-        reference: res.reference,
-      });
-      setShowTransferSuccess(true);
-    } catch (err: unknown) {
-      setPinError(err instanceof Error ? err.message : 'Transfer failed');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
-    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-4 sticky top-0 z-30">
+    <div className="relative min-h-screen pb-24 bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-30 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-4">
         <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
           <ArrowLeft size={18} />
         </button>
@@ -772,24 +653,17 @@ export function SendCashAppPage() {
         </div>
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          setPinError('Contact support for withdrawals.');
-        }}
-        className="max-w-md mx-auto p-4 space-y-5 mt-2"
-      >
-        <WithdrawalSupportNotice />
-        {pinError && !pinOpen && (
-          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs">{pinError}</div>
-        )}
+      <div className="relative z-10 max-w-md mx-auto p-4 space-y-5 mt-2">
+        {!isKycVerified(user) ? (
+          <KycRequiredNotice user={user} action="withdraw via Cash App" />
+        ) : (
+          <>
         <div>
           <label className="block text-sm font-medium mb-1.5">Recipient&apos;s $Cashtag</label>
           <div className="relative">
             <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
             <input
               type="text"
-              required
               value={tag}
               onChange={(e) => setTag(e.target.value.replace(/^\$/, ''))}
               placeholder="cashtag"
@@ -817,30 +691,28 @@ export function SendCashAppPage() {
         <div>
           <div className="flex justify-between mb-1.5">
             <label className="text-sm font-medium">Amount</label>
-            <span className="text-xs text-slate-400 font-mono">Available: {formatMoney(avail)} {currency}</span>
+            <span className="text-xs text-slate-400 tabular-nums">Available: {formatMoney(avail)} {currency}</span>
           </div>
           <input
             type="number"
             step="any"
-            required
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="0.00"
-            className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-lg font-mono font-bold"
+            className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-lg font-bold tabular-nums"
           />
         </div>
-        <button type="submit" className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-semibold text-sm">
-          Send via Cash App
-        </button>
-      </form>
+        <WithdrawalAgentPanel
+          method="Cash App"
+          currency={currency}
+          amount={amount}
+          destination={tag ? `$${tag}` : ''}
+          buttonLabel="Chat with Agent to Withdraw via Cash App"
+        />
+          </>
+        )}
+      </div>
 
-      <PinModal
-        isOpen={pinOpen}
-        loading={submitting}
-        error={pinError}
-        onConfirm={handleConfirm}
-        onClose={() => setPinOpen(false)}
-      />
       <BottomNav />
     </div>
   );
@@ -889,31 +761,40 @@ export function SwapCashPage() {
   };
 
   return (
-    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-4 sticky top-0 z-30">
+    <div className="relative min-h-screen pb-24 bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-30 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-4">
         <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
           <ArrowLeft size={18} />
         </button>
         <h1 className="font-bold text-lg">Swap Cash (FX)</h1>
       </div>
 
-      <form onSubmit={handleSwap} className="max-w-md mx-auto p-4 space-y-4 mt-2">
-        {error && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs">{error}</div>}
-        {success && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">{success}</div>}
+      <form onSubmit={handleSwap} className="relative z-10 max-w-md mx-auto p-4 space-y-4 mt-2">
+        {error && (
+          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-xs">
+            {error}
+          </div>
+        )}
+        {success && (
+          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
+            {success}
+          </div>
+        )}
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
-          <div className="flex justify-between text-xs text-slate-500">
-            <span>From Currency</span>
-            <button type="button" onClick={() => setAmount(String(fromBal))} className="text-blue-600 font-semibold font-mono">
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-4 space-y-3 min-w-0">
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+            <span className="shrink-0">From Currency</span>
+            <button type="button" onClick={() => setAmount(String(fromBal))} className="text-blue-600 dark:text-blue-400 font-semibold tabular-nums truncate">
               Max: {formatMoney(fromBal)} {fromCur}
             </button>
           </div>
-          <div className="flex gap-3 items-center">
+          <div className="flex gap-2.5 items-center min-w-0">
             <FlagIcon currency={fromCur} size={32} />
             <select
               value={fromCur}
               onChange={(e) => setFromCur(e.target.value)}
-              className="px-3 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-semibold text-sm"
+              className="w-24 sm:w-28 shrink-0 px-2.5 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-semibold text-sm"
             >
               {FIAT_CURRENCIES.map((f) => (
                 <option key={f.symbol} value={f.symbol}>{f.symbol}</option>
@@ -925,7 +806,7 @@ export function SwapCashPage() {
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               placeholder="0.00"
-              className="flex-1 px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-lg font-bold text-right"
+              className="flex-1 min-w-0 w-full px-3 sm:px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-lg font-bold tabular-nums text-right focus:border-blue-500 focus:outline-none"
               required
             />
           </div>
@@ -939,31 +820,32 @@ export function SwapCashPage() {
               setFromCur(toCur);
               setToCur(p);
             }}
-            className="w-10 h-10 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center shadow-sm"
+            className="w-10 h-10 rounded-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 flex items-center justify-center shadow-sm hover:scale-105 transition-transform"
+            aria-label="Invert FX currency pair"
           >
             <ArrowLeftRight size={18} className="text-blue-600" />
           </button>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
-          <div className="flex justify-between text-xs text-slate-500">
-            <span>To Currency</span>
-            <span className="font-mono">
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-4 space-y-3 min-w-0">
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+            <span className="shrink-0">To Currency</span>
+            <span className="font-mono truncate text-right">
               1 {fromCur} = {(fromUsd / toUsd).toFixed(4)} {toCur}
             </span>
           </div>
-          <div className="flex gap-3 items-center">
+          <div className="flex gap-2.5 items-center min-w-0">
             <FlagIcon currency={toCur} size={32} />
             <select
               value={toCur}
               onChange={(e) => setToCur(e.target.value)}
-              className="px-3 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-semibold text-sm"
+              className="w-24 sm:w-28 shrink-0 px-2.5 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-semibold text-sm"
             >
               {FIAT_CURRENCIES.map((f) => (
                 <option key={f.symbol} value={f.symbol}>{f.symbol}</option>
               ))}
             </select>
-            <div className="flex-1 px-4 py-3 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl font-mono text-lg font-bold text-right">
+            <div className="flex-1 min-w-0 w-full truncate px-3 sm:px-4 py-3 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-lg font-bold tabular-nums text-right">
               {toAmt > 0 ? formatMoney(toAmt) : '0.00'}
             </div>
           </div>
@@ -985,16 +867,13 @@ export function SwapCashPage() {
 
 export function TransferP2PPage() {
   const navigate = useNavigate();
-  const { balances, refreshBalances, setTransferDetails, setShowTransferSuccess } = useApp();
+  const { user, balances } = useApp();
   const [accountNumber, setAccountNumber] = useState('');
   const [lookup, setLookup] = useState<{ name: string; account_number: string; country?: string } | null>(null);
   const [lookupErr, setLookupErr] = useState('');
   const [currency, setCurrency] = useState('USD');
   const [amount, setAmount] = useState('');
   const [narration, setNarration] = useState('');
-  const [pinOpen, setPinOpen] = useState(false);
-  const [pinErr, setPinErr] = useState('');
-  const [submitting, setSubmitting] = useState(false);
 
   const avail = balances.find((b) => b.coin.toUpperCase() === currency)?.balance || 0;
 
@@ -1016,40 +895,10 @@ export function TransferP2PPage() {
     }
   }, [accountNumber]);
 
-  const handleConfirm = async (pin: string) => {
-    setSubmitting(true);
-    setPinErr('');
-    try {
-      const res = await api.sendP2P({
-        accountNumber: accountNumber.trim(),
-        amount: parseFloat(amount),
-        currency,
-        narration: narration || 'Prestige P2P Transfer',
-        pin,
-      });
-      await refreshBalances();
-      setPinOpen(false);
-      setTransferDetails({
-        type: 'Prestige P2P Transfer',
-        amount,
-        currency,
-        recipientName: res.recipientName,
-        accountNumber,
-        bankName: 'Prestige Global Finance',
-        narration,
-        reference: res.reference,
-      });
-      setShowTransferSuccess(true);
-    } catch (err: unknown) {
-      setPinErr(err instanceof Error ? err.message : 'P2P transfer failed');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   return (
-    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-4 sticky top-0 z-30">
+    <div className="relative min-h-screen pb-24 bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-30 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-4">
         <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
           <ArrowLeft size={18} />
         </button>
@@ -1059,23 +908,16 @@ export function TransferP2PPage() {
         </div>
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          setPinErr('Contact support for withdrawals.');
-        }}
-        className="max-w-md mx-auto p-4 space-y-5 mt-2"
-      >
-        <WithdrawalSupportNotice />
-        {pinErr && !pinOpen && (
-          <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs">{pinErr}</div>
-        )}
+      <div className="relative z-10 max-w-md mx-auto p-4 space-y-5 mt-2">
+        {!isKycVerified(user) ? (
+          <KycRequiredNotice user={user} action="transfer or withdraw funds" />
+        ) : (
+          <>
 
         <div>
           <label className="block text-sm font-medium mb-1.5">Recipient Prestige Account No</label>
           <input
             type="text"
-            required
             value={accountNumber}
             onChange={(e) => setAccountNumber(e.target.value)}
             placeholder="16-digit Prestige account number"
@@ -1113,16 +955,15 @@ export function TransferP2PPage() {
         <div>
           <div className="flex justify-between mb-1.5">
             <label className="text-sm font-medium">Amount</label>
-            <span className="text-xs text-slate-400 font-mono">Available: {formatMoney(avail)} {currency}</span>
+            <span className="text-xs text-slate-400 tabular-nums">Available: {formatMoney(avail)} {currency}</span>
           </div>
           <input
             type="number"
             step="any"
-            required
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="0.00"
-            className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-lg font-mono font-bold"
+            className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-lg font-bold tabular-nums"
           />
         </div>
 
@@ -1137,23 +978,18 @@ export function TransferP2PPage() {
           />
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-500 bg-white dark:bg-slate-900 p-3 rounded-xl border border-slate-200 dark:border-slate-800">
-          <ShieldCheck size={16} className="text-emerald-600 shrink-0" />
-          <span>Instant settlement with zero transfer fee.</span>
-        </div>
+        <WithdrawalAgentPanel
+          method="Prestige P2P Transfer"
+          currency={currency}
+          amount={amount}
+          destination={lookup ? `${lookup.name} (${accountNumber})` : accountNumber}
+          narration={narration}
+          buttonLabel="Chat with Agent for P2P Transfer"
+        />
+          </>
+        )}
+      </div>
 
-        <button type="submit" className="w-full py-3.5 bg-slate-900 dark:bg-blue-600 hover:opacity-90 text-white rounded-xl font-semibold text-sm">
-          Transfer Now
-        </button>
-      </form>
-
-      <PinModal
-        isOpen={pinOpen}
-        loading={submitting}
-        error={pinErr}
-        onConfirm={handleConfirm}
-        onClose={() => setPinOpen(false)}
-      />
       <BottomNav />
     </div>
   );

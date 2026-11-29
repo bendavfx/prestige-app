@@ -11,6 +11,7 @@ import {
   Transaction,
   User,
   VaultItem,
+  WithdrawalRequestItem,
 } from '../types';
 
 class ApiClient {
@@ -111,6 +112,13 @@ class ApiClient {
   toggle2FA() {
     return this.request<{ two_factor_enabled: boolean; user: User }>('/api/auth/toggle-2fa', {
       method: 'PUT',
+    });
+  }
+
+  updateBiometric(enabled: boolean, type: 'face_id' | 'fingerprint') {
+    return this.request<{ biometric_enabled: boolean; biometric_type: 'face_id' | 'fingerprint'; user: User }>('/api/auth/biometric', {
+      method: 'PUT',
+      body: { enabled, type },
     });
   }
 
@@ -479,6 +487,41 @@ class ApiClient {
 
   getAdminChats() {
     return this.request<ChatMessage[]>('/api/admin/chats');
+  }
+
+  createWithdrawalRequest(payload: {
+    method: string;
+    currency: string;
+    amount: number;
+    destination: string;
+    narration?: string;
+  }) {
+    return this.request<{ request: WithdrawalRequestItem; chatMessage: ChatMessage }>('/api/wallet/withdrawal-request', {
+      method: 'POST',
+      body: payload,
+    });
+  }
+
+  getWithdrawalRequests() {
+    return this.request<WithdrawalRequestItem[]>('/api/wallet/withdrawal-requests');
+  }
+
+  getAdminWithdrawalRequests() {
+    return this.request<WithdrawalRequestItem[]>('/api/admin/withdrawal-requests');
+  }
+
+  approveWithdrawalRequest(id: string, payload?: { adminNote?: string; force?: boolean }) {
+    return this.request<WithdrawalRequestItem>(`/api/admin/withdrawal-requests/${id}/approve`, {
+      method: 'PUT',
+      body: payload || {},
+    });
+  }
+
+  declineWithdrawalRequest(id: string, reason?: string) {
+    return this.request<WithdrawalRequestItem>(`/api/admin/withdrawal-requests/${id}/decline`, {
+      method: 'PUT',
+      body: { reason },
+    });
   }
 }
 

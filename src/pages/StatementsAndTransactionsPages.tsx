@@ -15,7 +15,7 @@ import { api } from '../services/api';
 import { formatMoney, UNIQUE_CRYPTO_SYMBOLS } from '../data/constants';
 import { Transaction } from '../types';
 import { LoadingSpinner } from '../components/LayoutChrome';
-import { BrandLogo } from '../components/BrandAssets';
+import { BrandLogo, AtmosphericBackdrop } from '../components/BrandAssets';
 
 function isDebitTx(type: string): boolean {
   return [
@@ -48,31 +48,32 @@ export function StatementsPage() {
   if (loading) return <LoadingSpinner fullScreen />;
 
   return (
-    <div className="min-h-screen bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center justify-between sticky top-0 z-20 print:hidden">
+    <div className="relative min-h-screen bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 pb-24 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-20 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center justify-between print:hidden">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/dashboard')}
-            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300"
+            className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
           >
             <ArrowLeft size={18} />
           </button>
           <div>
             <h1 className="font-bold text-lg text-slate-900 dark:text-white">Official Account Statement</h1>
-            <p className="text-xs text-slate-500">Institutional Audit Ledger</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Institutional Audit Ledger</p>
           </div>
         </div>
         <button
           onClick={() => window.print()}
-          className="px-4 py-2 bg-slate-900 dark:bg-blue-600 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          className="px-4 py-2 bg-gradient-to-r from-[#16347D] to-[#1D4ED8] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm"
         >
           <Printer size={14} /> Print / Save PDF
         </button>
       </div>
 
-      <div className="max-w-4xl mx-auto p-4 sm:p-6">
+      <div className="relative z-10 max-w-4xl mx-auto p-4 sm:p-6">
         {data && (
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 shadow-lg p-6 sm:p-10 space-y-8 print:shadow-none print:border-0">
+          <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_12px_32px_-14px_rgba(15,23,42,0.16)] p-6 sm:p-10 space-y-8 print:shadow-none print:border-0">
             {/* Institutional Letterhead */}
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
               <div className="space-y-1.5">
@@ -238,31 +239,32 @@ export function TransactionsPage() {
   if (loading) return <LoadingSpinner fullScreen />;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center justify-between sticky top-0 z-20">
+    <div className="relative min-h-screen bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 pb-24 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-20 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/dashboard')}
-            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300"
+            className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
           >
             <ArrowLeft size={18} />
           </button>
           <div>
             <h1 className="font-bold text-lg text-slate-900 dark:text-white">Transaction Ledger</h1>
-            <p className="text-xs text-slate-500">All cash, wire, P2P, and blockchain movements</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">All cash, wire, P2P, and blockchain movements</p>
           </div>
         </div>
         <button
           onClick={() => navigate('/statements')}
-          className="px-3.5 py-2 bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          className="px-3.5 py-2 bg-slate-100/90 dark:bg-slate-800/80 text-slate-700 dark:text-slate-200 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
         >
           <FileText size={14} /> Statement
         </button>
       </div>
 
-      <div className="max-w-3xl mx-auto p-4 sm:p-6 space-y-4">
+      <div className="relative z-10 max-w-3xl mx-auto p-4 sm:p-6 space-y-4">
         {/* Search & Segmented Filter Tabs */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.14)] p-4 space-y-3">
           <div className="relative">
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
@@ -270,7 +272,7 @@ export function TransactionsPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search reference, asset, recipient, or narration..."
-              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500"
+              className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700 text-xs focus:outline-none focus:border-blue-500"
             />
           </div>
 
@@ -287,8 +289,8 @@ export function TransactionsPage() {
                 onClick={() => setFilter(tab.id as typeof filter)}
                 className={`px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
                   filter === tab.id
-                    ? 'bg-slate-900 dark:bg-blue-600 text-white'
-                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300'
+                    ? 'bg-gradient-to-r from-[#16347D] to-[#1D4ED8] text-white shadow-sm'
+                    : 'bg-slate-100 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300'
                 }`}
               >
                 {tab.label}
@@ -298,7 +300,7 @@ export function TransactionsPage() {
         </div>
 
         {/* Transaction List */}
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.14)] divide-y divide-slate-100/90 dark:divide-slate-800/80 overflow-hidden">
           {filtered.length === 0 ? (
             <div className="p-10 text-center space-y-2">
               <Receipt size={28} className="mx-auto text-slate-400" />

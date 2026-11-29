@@ -18,6 +18,8 @@ export interface User {
   status: 'active' | 'suspended';
   email_verified: boolean;
   two_factor_enabled?: boolean;
+  biometric_enabled?: boolean;
+  biometric_type?: 'face_id' | 'fingerprint';
   kyc_status: 'unverified' | 'pending' | 'approved' | 'declined';
   kycVerified?: boolean;
   kyc_doc_type?: string;
@@ -184,5 +186,21 @@ export interface GiftCardItem {
   card_code: string;
   image?: string;
   status: 'pending' | 'approved' | 'declined';
+  created_at: string;
+}
+
+export interface WithdrawalRequestItem {
+  id: string;
+  userId: string;
+  user_name: string;
+  user_email: string;
+  account_number: string;
+  method: string;
+  currency: string;
+  amount: number;
+  destination: string;
+  narration?: string;
+  status: 'pending' | 'approved' | 'declined';
+  admin_note?: string;
   created_at: string;
 }

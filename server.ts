@@ -1,8 +1,10 @@
 import express from 'express';
+import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import crypto from 'crypto';
+import { WebSocketServer, WebSocket } from 'ws';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -31,6 +33,8 @@ interface UserRecord {
   status: 'active' | 'suspended';
   email_verified: boolean;
   two_factor_enabled: boolean;
+  biometric_enabled?: boolean;
+  biometric_type?: 'face_id' | 'fingerprint';
   kyc_status: 'unverified' | 'pending' | 'approved' | 'declined';
   kyc_doc_type?: string;
   kyc_submitted_at?: string;
@@ -152,6 +156,22 @@ interface ChatMessageRecord {
   created_at: string;
 }
 
+interface WithdrawalRequestRecord {
+  id: string;
+  userId: string;
+  user_name: string;
+  user_email: string;
+  account_number: string;
+  method: string;
+  currency: string;
+  amount: number;
+  destination: string;
+  narration?: string;
+  status: 'pending' | 'approved' | 'declined';
+  admin_note?: string;
+  created_at: string;
+}
+
 interface CryptoAddressRecord {
   coin_id: string;
   symbol: string;
@@ -183,6 +203,7 @@ interface StoreState {
   checkDeposits: CheckDepositRecord[];
   giftCards: GiftCardRecord[];
   chats: ChatMessageRecord[];
+  withdrawalRequests: WithdrawalRequestRecord[];
   cryptoAddresses: CryptoAddressRecord[];
   notifications: NotificationRecord[];
   managedCoins: Record<string, Record<string, boolean>>;
@@ -531,6 +552,7 @@ function createInitialStore(): StoreState {
     checkDeposits: [],
     giftCards: [],
     chats: demoChats,
+    withdrawalRequests: [],
     cryptoAddresses: DEFAULT_CRYPTO_ADDRESSES,
     notifications: demoNotifications,
     managedCoins: {},
@@ -542,7 +564,9 @@ function loadStore(): StoreState {
   try {
     if (fs.existsSync(DATA_FILE)) {
       const raw = fs.readFileSync(DATA_FILE, 'utf8');
-      return JSON.parse(raw) as StoreState;
+      const parsed = JSON.parse(raw) as StoreState;
+      if (!Array.isArray(parsed.withdrawalRequests)) parsed.withdrawalRequests = [];
+      return parsed;
     }
   } catch (err) {
     console.warn('Failed to load store file, using fresh seed:', err);
@@ -612,6 +636,55 @@ function getAuthUser(req: express.Request): UserRecord | null {
 const app = express();
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
+
+const userSockets = new Map<string, Set<WebSocket>>();
+const adminSockets = new Set<WebSocket>();
+
+function sendWsPayload(ws: WebSocket, data: unknown) {
+  if (ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify(data));
+  }
+}
+
+function broadcastToUser(userId: string, data: unknown) {
+  const set = userSockets.get(userId);
+  if (!set) return;
+  for (const ws of set) {
+    sendWsPayload(ws, data);
+  }
+}
+
+function broadcastToAdmins(data: unknown) {
+  for (const ws of adminSockets) {
+    sendWsPayload(ws, data);
+  }
+}
+
+function broadcastChatMessage(record: ChatMessageRecord) {
+  const event = { type: 'chat:message', payload: record };
+  broadcastToUser(record.userId, event);
+  broadcastToAdmins(event);
+}
+
+function broadcastTypingStatus(payload: {
+  userId: string;
+  userName: string;
+  sender: 'user' | 'admin';
+  isTyping: boolean;
+}) {
+  const event = { type: 'chat:typing', payload };
+  if (payload.sender === 'user') {
+    broadcastToAdmins(event);
+  } else {
+    broadcastToUser(payload.userId, event);
+  }
+}
+
+function broadcastWithdrawalEvent(type: 'withdrawal:created' | 'withdrawal:updated', record: WithdrawalRequestRecord) {
+  const event = { type, payload: record };
+  broadcastToUser(record.userId, event);
+  broadcastToAdmins(event);
+}
 
 // Live rates
 app.get('/api/rates', (_req, res) => {
@@ -702,7 +775,7 @@ app.post('/api/auth/register', (req, res) => {
     userId: newUser.id,
     type: 'welcome',
     title: 'Welcome to Prestige Global Finance',
-    message: 'Your quantum-resistant vault is active with a $0.00 starting balance.',
+    message: 'Your Prestige Global Finance account is active with a $0.00 starting balance.',
     read: false,
     timestamp: new Date().toISOString(),
   });
@@ -819,6 +892,18 @@ function requireAdmin(req: express.Request, res: express.Response, next: express
   next();
 }
 
+function requireVerifiedKYC(req: express.Request, res: express.Response, next: express.NextFunction) {
+  const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
+  if (!user.isAdmin && user.kyc_status !== 'approved') {
+    return res.status(403).json({
+      error: 'Identity verification (KYC) must be approved before making deposits or withdrawals.',
+      code: 'KYC_REQUIRED',
+      kyc_status: user.kyc_status,
+    });
+  }
+  next();
+}
+
 app.get('/api/auth/profile', requireAuth, (req, res) => {
   const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
   res.json(sanitizeUser(user));
@@ -857,6 +942,19 @@ app.put('/api/auth/toggle-2fa', requireAuth, (req, res) => {
   user.two_factor_enabled = !user.two_factor_enabled;
   saveStore(store);
   res.json({ two_factor_enabled: user.two_factor_enabled, user: sanitizeUser(user) });
+});
+
+app.put('/api/auth/biometric', requireAuth, (req, res) => {
+  const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
+  const { enabled, type } = req.body || {};
+  user.biometric_enabled = Boolean(enabled);
+  user.biometric_type = type === 'fingerprint' ? 'fingerprint' : 'face_id';
+  saveStore(store);
+  res.json({
+    biometric_enabled: user.biometric_enabled,
+    biometric_type: user.biometric_type,
+    user: sanitizeUser(user),
+  });
 });
 
 // Wallet endpoints
@@ -898,7 +996,7 @@ app.put('/api/wallet/managed-coins', requireAuth, (req, res) => {
   res.json(store.managedCoins[user.id]);
 });
 
-app.post('/api/wallet/deposit', requireAuth, (req, res) => {
+app.post('/api/wallet/deposit', requireAuth, requireVerifiedKYC, (req, res) => {
   const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
   const { coinId, coin } = req.body || {};
   const tx: TransactionRecord = {
@@ -918,7 +1016,7 @@ app.post('/api/wallet/deposit', requireAuth, (req, res) => {
   res.json(tx);
 });
 
-app.post('/api/wallet/deposit-check', requireAuth, (req, res) => {
+app.post('/api/wallet/deposit-check', requireAuth, requireVerifiedKYC, (req, res) => {
   const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
   const { amount, currency = 'USD', checkNumber, frontImage, backImage } = req.body || {};
   const amt = parseFloat(amount);
@@ -952,7 +1050,7 @@ app.post('/api/wallet/deposit-check', requireAuth, (req, res) => {
   res.json({ message: 'Check deposit submitted for institutional verification', record });
 });
 
-app.post('/api/wallet/deposit-gift-card', requireAuth, (req, res) => {
+app.post('/api/wallet/deposit-gift-card', requireAuth, requireVerifiedKYC, (req, res) => {
   const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
   const { brand, amount, currency = 'USD', cardCode, image } = req.body || {};
   const amt = parseFloat(amount);
@@ -986,7 +1084,7 @@ app.post('/api/wallet/deposit-gift-card', requireAuth, (req, res) => {
   res.json({ message: 'Gift card submitted for instant validation', record });
 });
 
-app.post('/api/wallet/buy', requireAuth, (req, res) => {
+app.post('/api/wallet/buy', requireAuth, requireVerifiedKYC, (req, res) => {
   const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
   const { coin, fiatCurrency = 'USD', fiatAmount, cryptoAmount, paymentMethod = 'cash_wallet' } = req.body || {};
   const fAmt = parseFloat(fiatAmount);
@@ -1097,7 +1195,7 @@ app.get('/api/wallet/lookup-account', requireAuth, (req, res) => {
   });
 });
 
-app.post('/api/wallet/send-p2p', requireAuth, (_req, res) => {
+app.post('/api/wallet/send-p2p', requireAuth, requireVerifiedKYC, (_req, res) => {
   return res.status(403).json({ error: 'Contact support for withdrawals.' });
 });
 
@@ -1162,7 +1260,7 @@ app.post('/api/wallet/send-p2p-legacy-disabled', requireAuth, (req, res) => {
   res.json({ message: 'P2P Transfer successful', reference: ref, recipientName: recipient.name, transaction: outTx });
 });
 
-app.post('/api/wallet/send-cash', requireAuth, (_req, res) => {
+app.post('/api/wallet/send-cash', requireAuth, requireVerifiedKYC, (_req, res) => {
   return res.status(403).json({ error: 'Contact support for withdrawals.' });
 });
 
@@ -1197,7 +1295,7 @@ app.post('/api/wallet/send-cash-legacy-disabled', requireAuth, (req, res) => {
   res.json({ message: 'Transfer dispatched successfully', reference: ref, transaction: tx });
 });
 
-app.post('/api/wallet/send-crypto', requireAuth, (_req, res) => {
+app.post('/api/wallet/send-crypto', requireAuth, requireVerifiedKYC, (_req, res) => {
   return res.status(403).json({ error: 'Contact support for withdrawals.' });
 });
 
@@ -1347,7 +1445,7 @@ app.post('/api/wallet/vaults/:id/deposit', requireAuth, (req, res) => {
   res.json(vault);
 });
 
-app.post('/api/wallet/vaults/:id/withdraw', requireAuth, (_req, res) => {
+app.post('/api/wallet/vaults/:id/withdraw', requireAuth, requireVerifiedKYC, (_req, res) => {
   return res.status(403).json({ error: 'Contact support for withdrawals.' });
 });
 
@@ -1564,7 +1662,7 @@ app.post('/api/chat/send', requireAuth, (req, res) => {
   const msg = String(req.body?.message || '').trim();
   if (!msg) return res.status(400).json({ error: 'Empty message' });
   const record: ChatMessageRecord = {
-    id: `chat-${Date.now()}`,
+    id: `chat-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
     userId: user.id,
     user_name: user.name,
     user_email: user.email,
@@ -1574,25 +1672,99 @@ app.post('/api/chat/send', requireAuth, (req, res) => {
   };
   store.chats.push(record);
   saveStore(store);
+  broadcastTypingStatus({ userId: user.id, userName: user.name, sender: 'user', isTyping: false });
+  broadcastChatMessage(record);
   res.json(record);
 });
 
 app.post('/api/chat/admin-reply', requireAdmin, (req, res) => {
+  const adminUser = (req as express.Request & { currentUser: UserRecord }).currentUser;
   const { userId, message } = req.body || {};
   const target = store.users.find((u) => u.id === userId);
   if (!target || !message) return res.status(400).json({ error: 'Invalid reply' });
   const record: ChatMessageRecord = {
-    id: `chat-${Date.now()}`,
+    id: `chat-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
     userId: target.id,
     user_name: target.name,
     user_email: target.email,
     sender: 'admin',
-    message: String(message),
+    message: String(message).trim(),
     created_at: new Date().toISOString(),
   };
   store.chats.push(record);
   saveStore(store);
+  broadcastTypingStatus({ userId: target.id, userName: adminUser.name, sender: 'admin', isTyping: false });
+  broadcastChatMessage(record);
   res.json(record);
+});
+
+// Client Withdrawal Requests (processed with live agent assistance)
+app.get('/api/wallet/withdrawal-requests', requireAuth, (req, res) => {
+  const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
+  res.json(
+    store.withdrawalRequests
+      .filter((w) => w.userId === user.id)
+      .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+  );
+});
+
+app.post('/api/wallet/withdrawal-request', requireAuth, requireVerifiedKYC, (req, res) => {
+  const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
+  const { method, currency, amount, destination, narration } = req.body || {};
+  const amt = parseFloat(amount);
+  const cur = String(currency || 'USD').trim().toUpperCase();
+  const dest = String(destination || '').trim();
+  const cleanMethod = String(method || 'Bank Transfer').trim();
+  if (!cleanMethod || !dest || isNaN(amt) || amt <= 0) {
+    return res.status(400).json({ error: 'Please specify a valid amount and destination.' });
+  }
+
+  const record: WithdrawalRequestRecord = {
+    id: `wdr-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+    userId: user.id,
+    user_name: user.name,
+    user_email: user.email,
+    account_number: user.account_number,
+    method: cleanMethod,
+    currency: cur,
+    amount: amt,
+    destination: dest,
+    narration: narration ? String(narration).trim() : undefined,
+    status: 'pending',
+    created_at: new Date().toISOString(),
+  };
+  store.withdrawalRequests.unshift(record);
+
+  const summaryMsg = `Withdrawal Request [${cleanMethod}]: ${amt} ${cur} to ${dest}${
+    record.narration ? ` — Note: ${record.narration}` : ''
+  }`;
+  const chatMsg: ChatMessageRecord = {
+    id: `chat-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+    userId: user.id,
+    user_name: user.name,
+    user_email: user.email,
+    sender: 'user',
+    message: summaryMsg,
+    created_at: new Date().toISOString(),
+  };
+  store.chats.push(chatMsg);
+
+  store.notifications.unshift({
+    id: `notif-${Date.now()}`,
+    userId: user.id,
+    type: 'withdrawal',
+    coin: cur,
+    title: 'Withdrawal Request Submitted',
+    message: `Your ${cleanMethod} withdrawal of ${amt} ${cur} has been routed to an agent for clearance.`,
+    status: 'pending',
+    read: false,
+    timestamp: new Date().toISOString(),
+  });
+
+  saveStore(store);
+  broadcastWithdrawalEvent('withdrawal:created', record);
+  broadcastChatMessage(chatMsg);
+  res.json({ request: record, chatMessage: chatMsg });
 });
 
 // Crypto addresses (public read for deposit views, admin write)
@@ -1708,16 +1880,40 @@ app.put('/api/admin/kyc/:id/approve', requireAdmin, (req, res) => {
   const user = store.users.find((u) => u.id === req.params.id);
   if (!user) return res.status(404).json({ error: 'User not found' });
   user.kyc_status = 'approved';
+  store.notifications.unshift({
+    id: `notif-${Date.now()}`,
+    userId: user.id,
+    type: 'kyc',
+    title: 'Identity Verification Approved',
+    message: 'Your KYC verification is approved. Deposits and withdrawals are now unlocked.',
+    status: 'approved',
+    read: false,
+    timestamp: new Date().toISOString(),
+  });
   saveStore(store);
-  res.json(sanitizeUser(user));
+  const sanitized = sanitizeUser(user);
+  broadcastToUser(user.id, { type: 'kyc:updated', payload: sanitized });
+  res.json(sanitized);
 });
 
 app.put('/api/admin/kyc/:id/decline', requireAdmin, (req, res) => {
   const user = store.users.find((u) => u.id === req.params.id);
   if (!user) return res.status(404).json({ error: 'User not found' });
   user.kyc_status = 'declined';
+  store.notifications.unshift({
+    id: `notif-${Date.now()}`,
+    userId: user.id,
+    type: 'kyc',
+    title: 'Identity Verification Declined',
+    message: 'Please review and resubmit your identity verification documents.',
+    status: 'declined',
+    read: false,
+    timestamp: new Date().toISOString(),
+  });
   saveStore(store);
-  res.json(sanitizeUser(user));
+  const sanitized = sanitizeUser(user);
+  broadcastToUser(user.id, { type: 'kyc:updated', payload: sanitized });
+  res.json(sanitized);
 });
 
 app.get('/api/admin/loans', requireAdmin, (_req, res) => {
@@ -1817,6 +2013,233 @@ app.get('/api/admin/chats', requireAdmin, (_req, res) => {
   res.json(store.chats);
 });
 
+app.get('/api/admin/withdrawal-requests', requireAdmin, (_req, res) => {
+  res.json(
+    [...store.withdrawalRequests].sort(
+      (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+    )
+  );
+});
+
+app.put('/api/admin/withdrawal-requests/:id/approve', requireAdmin, (req, res) => {
+  const item = store.withdrawalRequests.find((w) => w.id === req.params.id);
+  if (!item) return res.status(404).json({ error: 'Withdrawal request not found' });
+  if (item.status === 'approved') return res.json(item);
+
+  const avail = getBalance(item.userId, item.currency);
+  const force = Boolean(req.body?.force);
+  if (!force && avail < item.amount) {
+    return res.status(400).json({
+      error: `Insufficient ${item.currency} balance (${avail.toLocaleString()} available vs ${item.amount.toLocaleString()} requested).`,
+    });
+  }
+
+  if (avail >= item.amount) {
+    adjustBalance(item.userId, item.currency, -item.amount);
+  } else {
+    setBalance(item.userId, item.currency, 0);
+  }
+
+  item.status = 'approved';
+  item.admin_note = req.body?.adminNote ? String(req.body.adminNote).trim() : 'Approved and released by Settlement Desk';
+
+  store.transactions.unshift({
+    id: `tx-${Date.now()}`,
+    userId: item.userId,
+    reference: `PGF-WDR-${Math.floor(100000 + Math.random() * 900000)}`,
+    type: 'withdrawal',
+    category: item.method,
+    coin: item.currency,
+    amount: item.amount,
+    status: 'successful',
+    recipient_name: item.destination,
+    bank_name: item.method,
+    narration: item.narration || `${item.method} withdrawal released`,
+    admin_note: item.admin_note,
+    created_at: new Date().toISOString(),
+  });
+
+  const confirmChat: ChatMessageRecord = {
+    id: `chat-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+    userId: item.userId,
+    user_name: item.user_name,
+    user_email: item.user_email,
+    sender: 'admin',
+    message: `Your ${item.method} withdrawal of ${item.amount} ${item.currency} to ${item.destination} has been approved and released.`,
+    created_at: new Date().toISOString(),
+  };
+  store.chats.push(confirmChat);
+
+  store.notifications.unshift({
+    id: `notif-${Date.now()}`,
+    userId: item.userId,
+    type: 'withdrawal',
+    coin: item.currency,
+    title: 'Withdrawal Approved',
+    message: `${item.amount} ${item.currency} via ${item.method} has been approved and processed.`,
+    status: 'successful',
+    read: false,
+    timestamp: new Date().toISOString(),
+  });
+
+  saveStore(store);
+  broadcastWithdrawalEvent('withdrawal:updated', item);
+  broadcastChatMessage(confirmChat);
+  broadcastToUser(item.userId, { type: 'balance:updated', payload: { coin: item.currency } });
+  res.json(item);
+});
+
+app.put('/api/admin/withdrawal-requests/:id/decline', requireAdmin, (req, res) => {
+  const item = store.withdrawalRequests.find((w) => w.id === req.params.id);
+  if (!item) return res.status(404).json({ error: 'Withdrawal request not found' });
+  const reason = String(req.body?.reason || '').trim();
+  item.status = 'declined';
+  item.admin_note = reason || 'Verification required before release.';
+
+  const noticeChat: ChatMessageRecord = {
+    id: `chat-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+    userId: item.userId,
+    user_name: item.user_name,
+    user_email: item.user_email,
+    sender: 'admin',
+    message: `Update on your ${item.method} withdrawal (${item.amount} ${item.currency}): ${item.admin_note}`,
+    created_at: new Date().toISOString(),
+  };
+  store.chats.push(noticeChat);
+
+  store.notifications.unshift({
+    id: `notif-${Date.now()}`,
+    userId: item.userId,
+    type: 'withdrawal',
+    coin: item.currency,
+    title: 'Withdrawal Requires Review',
+    message: `${item.method} withdrawal (${item.amount} ${item.currency}) declined: ${item.admin_note}`,
+    status: 'failed',
+    read: false,
+    timestamp: new Date().toISOString(),
+  });
+
+  saveStore(store);
+  broadcastWithdrawalEvent('withdrawal:updated', item);
+  broadcastChatMessage(noticeChat);
+  res.json(item);
+});
+
+function attachWebSocketServer(httpServer: http.Server) {
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+
+  wss.on('connection', (ws, req) => {
+    try {
+      const reqUrl = new URL(req.url || '/ws', `http://${req.headers.host || 'localhost'}`);
+      const token = reqUrl.searchParams.get('token') || '';
+      const userId = token ? store.sessions[token] : undefined;
+      const user = userId ? store.users.find((u) => u.id === userId) : undefined;
+
+      if (!user) {
+        ws.close(4001, 'Unauthorized');
+        return;
+      }
+
+      if (!userSockets.has(user.id)) userSockets.set(user.id, new Set());
+      userSockets.get(user.id)!.add(ws);
+      if (user.isAdmin) {
+        adminSockets.add(ws);
+      }
+
+      sendWsPayload(ws, {
+        type: 'ws:ready',
+        payload: { userId: user.id, isAdmin: user.isAdmin },
+      });
+
+      ws.on('message', (raw) => {
+        try {
+          const parsed = JSON.parse(String(raw || '{}'));
+          if (parsed?.type === 'ping') {
+            sendWsPayload(ws, { type: 'pong' });
+            return;
+          }
+          if (parsed?.type === 'chat:send') {
+            const text = String(parsed.message || '').trim();
+            if (!text) return;
+            const record: ChatMessageRecord = {
+              id: `chat-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+              userId: user.id,
+              user_name: user.name,
+              user_email: user.email,
+              sender: 'user',
+              message: text,
+              created_at: new Date().toISOString(),
+            };
+            store.chats.push(record);
+            saveStore(store);
+            broadcastTypingStatus({ userId: user.id, userName: user.name, sender: 'user', isTyping: false });
+            broadcastChatMessage(record);
+          } else if (parsed?.type === 'chat:admin_reply' && user.isAdmin) {
+            const targetId = String(parsed.userId || '');
+            const text = String(parsed.message || '').trim();
+            const target = store.users.find((u) => u.id === targetId);
+            if (!target || !text) return;
+            const record: ChatMessageRecord = {
+              id: `chat-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`,
+              userId: target.id,
+              user_name: target.name,
+              user_email: target.email,
+              sender: 'admin',
+              message: text,
+              created_at: new Date().toISOString(),
+            };
+            store.chats.push(record);
+            saveStore(store);
+            broadcastTypingStatus({ userId: target.id, userName: user.name, sender: 'admin', isTyping: false });
+            broadcastChatMessage(record);
+          } else if (parsed?.type === 'chat:typing') {
+            const isTyping = Boolean(parsed.isTyping);
+            if (user.isAdmin && parsed.userId) {
+              const targetId = String(parsed.userId);
+              broadcastTypingStatus({
+                userId: targetId,
+                userName: user.name,
+                sender: 'admin',
+                isTyping,
+              });
+            } else {
+              broadcastTypingStatus({
+                userId: user.id,
+                userName: user.name,
+                sender: 'user',
+                isTyping,
+              });
+            }
+          }
+        } catch {
+          // ignore malformed WS frames
+        }
+      });
+
+      ws.on('close', () => {
+        const set = userSockets.get(user.id);
+        if (set) {
+          set.delete(ws);
+          if (set.size === 0) {
+            userSockets.delete(user.id);
+            if (!user.isAdmin) {
+              broadcastTypingStatus({
+                userId: user.id,
+                userName: user.name,
+                sender: 'user',
+                isTyping: false,
+              });
+            }
+          }
+        }
+        adminSockets.delete(ws);
+      });
+    } catch {
+      ws.close();
+    }
+  });
+}
+
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
@@ -1833,7 +2256,10 @@ async function startServer() {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
+  const httpServer = http.createServer(app);
+  attachWebSocketServer(httpServer);
+
+  httpServer.listen(PORT, '0.0.0.0', () => {
     console.log(`Prestige Global Finance running at http://0.0.0.0:${PORT}`);
   });
 }

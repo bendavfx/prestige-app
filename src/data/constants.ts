@@ -66,6 +66,7 @@ export const QUICK_ACTIONS = [
   { id: 'swap_cash', icon: 'ArrowLeftRight', label: 'Swap Cash', color: 'bg-slate-700', path: '/swap-cash' },
   { id: 'buy', icon: 'Coins', label: 'Buy Crypto', color: 'bg-slate-700', path: '/buy/btc' },
   { id: 'sell', icon: 'ArrowLeftRight', label: 'Swap Crypto', color: 'bg-slate-700', path: '/swap' },
+  { id: 'support', icon: 'Headphones', label: 'Support', color: 'bg-slate-700', path: '/support' },
 ];
 
 export const INVESTMENT_PLANS: InvestmentPlan[] = [

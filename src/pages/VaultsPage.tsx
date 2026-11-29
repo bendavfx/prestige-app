@@ -14,8 +14,13 @@ import { api } from '../services/api';
 import { FIAT_CURRENCIES, FIAT_USD_VALUES, formatMoney } from '../data/constants';
 import { VaultItem } from '../types';
 import { LoadingSpinner } from '../components/LayoutChrome';
-import { FlagIcon } from '../components/BrandAssets';
-import { WithdrawalSupportNotice } from '../components/GlobalModals';
+import {
+  AtmosphericBackdrop,
+  FlagIcon,
+  RealisticActionIcon,
+  SapphireWavePattern,
+} from '../components/BrandAssets';
+import { WithdrawalAgentPanel } from '../components/WithdrawalAgentCard';
 
 export function VaultsPage() {
   const navigate = useNavigate();
@@ -111,48 +116,50 @@ export function VaultsPage() {
   if (loading) return <LoadingSpinner fullScreen />;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center justify-between sticky top-0 z-20">
+    <div className="relative min-h-screen bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 pb-24 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-20 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/dashboard')}
-            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300"
+            className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
           >
             <ArrowLeft size={18} />
           </button>
           <div>
             <h1 className="font-bold text-lg text-slate-900 dark:text-white">Savings Vaults</h1>
-            <p className="text-xs text-slate-500">Goal-oriented multi-currency treasury pockets</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Goal-oriented multi-currency treasury pockets</p>
           </div>
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="px-3.5 py-2 bg-slate-900 dark:bg-blue-600 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          className="px-3.5 py-2 bg-gradient-to-r from-[#16347D] to-[#1D4ED8] hover:brightness-110 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm"
         >
           <Plus size={14} /> New Vault
         </button>
       </div>
 
-      <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-6">
-        <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 rounded-3xl p-6 text-white shadow-xl flex items-center justify-between">
-          <div>
+      <div className="relative z-10 max-w-2xl mx-auto p-4 sm:p-6 space-y-6">
+        <div className="relative overflow-hidden rounded-3xl p-6 text-white shadow-2xl shadow-blue-950/25 border border-blue-400/20 bg-gradient-to-br from-[#1C3D8F] via-[#102359] to-[#09122E] flex items-center justify-between">
+          <SapphireWavePattern />
+          <div className="relative z-10">
             <p className="text-xs uppercase tracking-widest text-blue-300 font-semibold">Total Locked Reserves</p>
-            <p className="text-3xl font-extrabold font-mono mt-1">${formatMoney(totalUsdLocked)}</p>
+            <p className="text-3xl sm:text-4xl font-extrabold font-mono tabular-nums mt-1">${formatMoney(totalUsdLocked)}</p>
             <p className="text-xs text-slate-300 mt-1">{vaults.length} Active Goal Vaults</p>
           </div>
-          <div className="w-12 h-12 rounded-2xl bg-white/10 flex items-center justify-center text-blue-300">
-            <PiggyBank size={26} />
+          <div className="relative z-10 w-14 h-14 rounded-2xl bg-white/[0.08] border border-white/15 flex items-center justify-center shadow-inner shrink-0">
+            <RealisticActionIcon name="vault" size={34} />
           </div>
         </div>
 
         {vaults.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-3">
-            <PiggyBank size={32} className="mx-auto text-slate-400" />
+          <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.14)] p-8 text-center space-y-3">
+            <PiggyBank size={32} className="mx-auto text-blue-500" />
             <h2 className="font-bold text-base text-slate-900 dark:text-white">No Savings Vaults Yet</h2>
             <p className="text-xs text-slate-500">Create dedicated pockets for reserve funds, real estate, or treasury goals.</p>
             <button
               onClick={() => setShowCreate(true)}
-              className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-semibold"
+              className="px-5 py-2.5 bg-gradient-to-r from-[#16347D] to-[#1D4ED8] text-white rounded-xl text-xs font-semibold shadow-sm"
             >
               Create First Vault
             </button>
@@ -164,21 +171,21 @@ export function VaultsPage() {
               return (
                 <div
                   key={vault.id}
-                  className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4"
+                  className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.14)] p-5 space-y-4"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
                       <FlagIcon currency={vault.currency} size={38} />
-                      <div>
-                        <h3 className="font-bold text-base text-slate-900 dark:text-white">{vault.name}</h3>
-                        <p className="text-xs text-slate-500 font-mono">
+                      <div className="min-w-0">
+                        <h3 className="font-bold text-base text-slate-900 dark:text-white truncate">{vault.name}</h3>
+                        <p className="text-xs text-slate-500 font-mono truncate">
                           Goal: {formatMoney(vault.target_amount)} {vault.currency}
                         </p>
                       </div>
                     </div>
                     <button
                       onClick={() => handleDelete(vault.id)}
-                      className="p-2 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors"
+                      className="p-2 rounded-xl text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors shrink-0"
                       title="Close Vault & Return Balance"
                     >
                       <Trash2 size={16} />
@@ -206,7 +213,7 @@ export function VaultsPage() {
                         setActionAmount('');
                         setError('');
                       }}
-                      className="flex-1 py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                      className="flex-1 min-h-[40px] py-2.5 rounded-xl bg-slate-900 dark:bg-blue-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5"
                     >
                       <ArrowDownLeft size={14} /> Add Funds
                     </button>
@@ -218,7 +225,7 @@ export function VaultsPage() {
                         setActionAmount('');
                         setError('');
                       }}
-                      className="flex-1 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5"
+                      className="flex-1 min-h-[40px] py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center justify-center gap-1.5"
                     >
                       <ArrowUpRight size={14} /> Withdraw
                     </button>
@@ -233,11 +240,11 @@ export function VaultsPage() {
       {/* Create Vault Modal */}
       {showCreate && (
         <div
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-900/60 p-0 sm:p-4"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-0 sm:p-4"
           onClick={() => setShowCreate(false)}
         >
           <div
-            className="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800"
+            className="w-full max-w-md bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border border-slate-200/90 dark:border-slate-800/80"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
@@ -262,12 +269,12 @@ export function VaultsPage() {
                 />
               </div>
               <div className="grid grid-cols-2 gap-3">
-                <div>
+                <div className="min-w-0">
                   <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">Currency</label>
                   <select
                     value={newCurrency}
                     onChange={(e) => setNewCurrency(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
+                    className="w-full min-w-0 px-3 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm"
                   >
                     {FIAT_CURRENCIES.map((f) => (
                       <option key={f.symbol} value={f.symbol}>
@@ -276,7 +283,7 @@ export function VaultsPage() {
                     ))}
                   </select>
                 </div>
-                <div>
+                <div className="min-w-0">
                   <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">Target Amount</label>
                   <input
                     type="number"
@@ -285,7 +292,7 @@ export function VaultsPage() {
                     value={newTarget}
                     onChange={(e) => setNewTarget(e.target.value)}
                     placeholder="50000"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-mono"
+                    className="w-full min-w-0 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm font-semibold tabular-nums"
                     required
                   />
                 </div>
@@ -305,11 +312,11 @@ export function VaultsPage() {
       {/* Deposit / Withdraw Modal */}
       {actionVault && (
         <div
-          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-900/60 p-0 sm:p-4"
+          className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-0 sm:p-4"
           onClick={() => setActionVault(null)}
         >
           <div
-            className="w-full max-w-md bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800"
+            className="w-full max-w-md bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border border-slate-200/90 dark:border-slate-800/80"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between mb-4">
@@ -329,14 +336,29 @@ export function VaultsPage() {
 
             {actionMode === 'withdraw' ? (
               <div className="space-y-4">
-                <WithdrawalSupportNotice />
-                <button
-                  type="button"
-                  onClick={() => setActionVault(null)}
-                  className="w-full py-3 rounded-xl border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-200"
-                >
-                  Close
-                </button>
+                <div>
+                  <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1">
+                    Withdrawal Amount ({actionVault.currency})
+                  </label>
+                  <input
+                    type="number"
+                    step="any"
+                    value={actionAmount}
+                    onChange={(e) => setActionAmount(e.target.value)}
+                    placeholder={String(actionVault.current_balance || '0.00')}
+                    className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold tabular-nums text-lg"
+                  />
+                  <p className="text-[11px] text-slate-500 mt-1 tabular-nums">
+                    Locked Vault Balance: {formatMoney(actionVault.current_balance)} {actionVault.currency}
+                  </p>
+                </div>
+                <WithdrawalAgentPanel
+                  method={`Savings Vault (${actionVault.name})`}
+                  currency={actionVault.currency}
+                  amount={actionAmount}
+                  destination={`Primary ${actionVault.currency} Account`}
+                  buttonLabel="Chat with Agent to Withdraw Vault"
+                />
               </div>
             ) : (
               <>
@@ -377,7 +399,7 @@ export function VaultsPage() {
                       value={actionAmount}
                       onChange={(e) => setActionAmount(e.target.value)}
                       placeholder="0.00"
-                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono font-bold text-lg"
+                      className="w-full px-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-bold tabular-nums text-lg"
                       required
                     />
                   </div>

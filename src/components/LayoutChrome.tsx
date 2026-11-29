@@ -9,6 +9,7 @@ import {
   Crown,
   Download,
   FileText,
+  Headphones,
   Home,
   Lock,
   LogOut,
@@ -26,7 +27,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { useTheme } from '../context/ThemeContext';
 import { CRYPTO_COINS, FIAT_CURRENCIES, FIAT_USD_VALUES, formatMoney } from '../data/constants';
-import { BrandLogo, CoinIcon, FlagIcon } from './BrandAssets';
+import { BrandLogo, CoinIcon, FlagIcon, UserAvatar } from './BrandAssets';
 
 export function LoadingSpinner({ fullScreen = false }: { fullScreen?: boolean }) {
   return (
@@ -52,7 +53,7 @@ export function BottomNav() {
   const { setShowDepositChoice } = useApp();
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-800 px-6 py-2 z-30 transition-colors">
+    <div className="fixed bottom-0 left-0 right-0 bg-white/90 dark:bg-[#0B1224]/90 backdrop-blur-md border-t border-slate-200/80 dark:border-slate-800/80 px-6 py-2 z-30 transition-colors">
       <div className="flex justify-between items-center max-w-md mx-auto">
         {NAV_ITEMS.map(({ icon: Icon, label, path }) => {
           const isActive = pathname === path || (path !== '/dashboard' && pathname.startsWith(path));
@@ -138,17 +139,19 @@ export function MarketOverview({
 
   return (
     <div className="space-y-4">
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800">
-          <h3 className="font-semibold text-slate-800 dark:text-white">Market Overview</h3>
+      <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.14)] overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between">
+          <h3 className="font-semibold text-sm text-slate-800 dark:text-white">Market Overview</h3>
+          <span className="text-[11px] font-medium text-slate-400">Live Spot Feed</span>
         </div>
         <div ref={scrollRef} className="flex gap-3 overflow-x-auto px-4 py-4 scrollbar-hide">
           {items.map((item, idx) => (
             <div
               key={`${item.type}-${item.symbol}-${item.network || idx}`}
-              className="flex-shrink-0 w-48 bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-800 dark:to-slate-900/90 rounded-xl p-3 border border-slate-200 dark:border-slate-800"
+              className="relative overflow-hidden flex-shrink-0 w-48 rounded-2xl p-3.5 bg-gradient-to-br from-white via-slate-50/90 to-blue-50/40 dark:from-[#131F3A] dark:via-[#0F1930] dark:to-[#0A1124] border border-slate-200/90 dark:border-slate-700/60 shadow-[0_4px_14px_-6px_rgba(15,23,42,0.12)] hover:border-blue-400/60 transition-all"
             >
-              <div className="flex items-center gap-2 mb-2">
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-blue-400/30 to-transparent" />
+              <div className="flex items-center gap-2.5 mb-2.5">
                 {item.type === 'crypto' ? <CoinIcon symbol={item.symbol} size={32} /> : <FlagIcon currency={item.symbol} size={32} />}
                 <div className="min-w-0">
                   <p className="font-semibold text-xs text-slate-800 dark:text-slate-100">{item.symbol}</p>
@@ -159,12 +162,12 @@ export function MarketOverview({
               </div>
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-bold text-slate-900 dark:text-white font-mono">
+                  <p className="text-sm font-bold text-slate-900 dark:text-white font-mono tabular-nums">
                     ${item.rate > 0 ? (item.rate < 0.01 ? item.rate.toFixed(4) : formatMoney(item.rate)) : '0.00'}
                   </p>
                   {item.type === 'crypto' && (
                     <div
-                      className={`flex items-center gap-1 text-[10px] font-medium ${
+                      className={`flex items-center gap-1 text-[10px] font-semibold font-mono tabular-nums ${
                         item.change >= 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-500'
                       }`}
                     >
@@ -185,17 +188,18 @@ export function MarketOverview({
         </div>
       </div>
 
-      <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 overflow-hidden">
-        <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800">
-          <h3 className="font-semibold text-slate-800 dark:text-white">Our Rates</h3>
+      <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.14)] overflow-hidden">
+        <div className="px-5 py-3.5 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between">
+          <h3 className="font-semibold text-sm text-slate-800 dark:text-white">Our Rates</h3>
+          <span className="text-[11px] font-medium text-slate-400">FX Reference</span>
         </div>
-        <div className="divide-y divide-slate-100 dark:divide-slate-800">
+        <div className="divide-y divide-slate-100/90 dark:divide-slate-800/80">
           {FIAT_CURRENCIES.filter((f) => f.symbol !== 'USD').map((f) => {
             const perUsd = FIAT_PER_USD[f.symbol] || 1;
             return (
               <div
                 key={f.symbol}
-                className="px-4 py-3 flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors"
+                className="px-5 py-3 flex items-center justify-between hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
               >
                 <div className="flex items-center gap-3">
                   <FlagIcon currency={f.symbol} size={32} />
@@ -204,7 +208,7 @@ export function MarketOverview({
                     <p className="text-xs text-slate-500 dark:text-slate-400">{f.symbol}</p>
                   </div>
                 </div>
-                <p className="font-semibold text-sm text-slate-900 dark:text-white font-mono">
+                <p className="font-semibold text-sm text-slate-900 dark:text-white font-mono tabular-nums">
                   $1 USD = {perUsd.toLocaleString()} {f.symbol}
                 </p>
               </div>
@@ -234,8 +238,8 @@ export function DashboardDrawer({ isOpen, onClose }: { isOpen: boolean; onClose:
 
   return (
     <div className="fixed inset-0 z-50 flex">
-      <div className="fixed inset-0 bg-slate-900/60" onClick={onClose} aria-hidden="true" />
-      <div className="relative w-72 sm:w-80 max-w-[85vw] bg-white dark:bg-slate-900 h-full flex flex-col shadow-2xl z-10 text-slate-900 dark:text-slate-100">
+      <div className="fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={onClose} aria-hidden="true" />
+      <div className="relative w-72 sm:w-80 max-w-[85vw] bg-white dark:bg-[#0D1528] h-full flex flex-col shadow-2xl z-10 text-slate-900 dark:text-slate-100 border-r border-slate-200/80 dark:border-slate-800/80">
         <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
           <button onClick={() => go('/dashboard')} className="text-left">
             <BrandLogo light={isDark} />
@@ -251,9 +255,7 @@ export function DashboardDrawer({ isOpen, onClose }: { isOpen: boolean; onClose:
 
         <div className="px-4 py-3 bg-slate-50 dark:bg-slate-950 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-slate-900 dark:bg-slate-800 text-white flex items-center justify-center font-bold text-sm">
-              {user?.name?.charAt(0)?.toUpperCase() || 'U'}
-            </div>
+            <UserAvatar gender={user?.gender} name={user?.name} size={42} rounded="xl" />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
                 <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{user?.name || 'Account'}</p>
@@ -417,6 +419,18 @@ export function DashboardDrawer({ isOpen, onClose }: { isOpen: boolean; onClose:
             <span>Verification (KYC)</span>
           </button>
 
+          <button
+            onClick={() => go('/support')}
+            className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-medium transition-colors ${
+              pathname === '/support'
+                ? 'bg-slate-900 text-white dark:bg-blue-600'
+                : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+            }`}
+          >
+            <Headphones size={17} />
+            <span>Customer Support</span>
+          </button>
+
           {user?.isAdmin && (
             <button
               onClick={() => go('/admin')}
@@ -485,9 +499,9 @@ export function PinModal({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-slate-900/60 p-0 sm:p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-[110] flex items-end sm:items-center justify-center bg-slate-950/65 backdrop-blur-sm p-0 sm:p-4" onClick={onClose}>
       <div
-        className="w-full max-w-sm bg-white dark:bg-slate-900 rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border border-slate-200 dark:border-slate-800"
+        className="w-full max-w-sm bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-md rounded-t-3xl sm:rounded-3xl p-6 shadow-2xl border border-slate-200/90 dark:border-slate-800/80"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between mb-4">

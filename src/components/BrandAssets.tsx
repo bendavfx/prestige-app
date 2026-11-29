@@ -540,3 +540,583 @@ export function QrCodeSvg({ value, size = 192 }: { value: string; size?: number 
     </svg>
   );
 }
+
+export type RealisticIconName =
+  | 'p2p'
+  | 'send'
+  | 'receive'
+  | 'bank'
+  | 'crypto_wallet'
+  | 'buy_crypto'
+  | 'swap_crypto'
+  | 'swap_cash'
+  | 'card'
+  | 'vault'
+  | 'loan'
+  | 'invest'
+  | 'statement'
+  | 'support'
+  | 'check_deposit'
+  | 'gift_card';
+
+export function RealisticActionIcon({
+  name,
+  size = 32,
+  className = '',
+}: {
+  name: RealisticIconName;
+  size?: number;
+  className?: string;
+}) {
+  const uid = React.useId().replace(/:/g, '');
+
+  switch (name) {
+    case 'p2p':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <defs>
+            <linearGradient id={`p2p-a-${uid}`} x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#1E3A8A" />
+              <stop offset="100%" stopColor="#0F172A" />
+            </linearGradient>
+            <linearGradient id={`p2p-b-${uid}`} x1="12" y1="6" x2="32" y2="28" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#38BDF8" />
+              <stop offset="100%" stopColor="#2563EB" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="32" height="32" rx="9" fill={`url(#p2p-a-${uid})`} />
+          <circle cx="13" cy="14" r="4" fill="#E2E8F0" />
+          <path d="M6.8 25.5c0-3.2 2.8-5.3 6.2-5.3s6.2 2.1 6.2 5.3" fill="#CBD5E1" />
+          <circle cx="24" cy="12.5" r="3.4" fill={`url(#p2p-b-${uid})`} />
+          <path d="M19.2 22.8c.5-2.4 2.5-3.8 4.8-3.8 2.6 0 4.6 1.6 4.8 4.2" fill="#60A5FA" />
+          <path d="M18 28l4.5-2.8-1.1 2h6.8v1.8h-6.8l1.1 1.8L18 28z" fill="#34D399" />
+        </svg>
+      );
+
+    case 'send':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <defs>
+            <linearGradient id={`snd-bg-${uid}`} x1="4" y1="2" x2="32" y2="34" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#2563EB" />
+              <stop offset="100%" stopColor="#1E3A8A" />
+            </linearGradient>
+            <linearGradient id={`snd-ar-${uid}`} x1="10" y1="24" x2="27" y2="9" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#E0F2FE" />
+              <stop offset="100%" stopColor="#FFFFFF" />
+            </linearGradient>
+          </defs>
+          <rect x="3" y="4" width="30" height="28" rx="8" fill={`url(#snd-bg-${uid})`} />
+          <rect x="3" y="4" width="30" height="7" rx="4" fill="#3B82F6" fillOpacity="0.35" />
+          <path d="M11 25L24.5 11.5M24.5 11.5H15.5M24.5 11.5V20.5" stroke={`url(#snd-ar-${uid})`} strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="11" cy="25" r="2.2" fill="#34D399" />
+        </svg>
+      );
+
+    case 'receive':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <defs>
+            <linearGradient id={`rcv-bg-${uid}`} x1="3" y1="3" x2="33" y2="33" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#059669" />
+              <stop offset="100%" stopColor="#064E3B" />
+            </linearGradient>
+          </defs>
+          <rect x="3" y="4" width="30" height="28" rx="8" fill={`url(#rcv-bg-${uid})`} />
+          <path d="M7 22h22v6a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4v-6z" fill="#047857" />
+          <path d="M18 9v13M18 22l-5-5M18 22l5-5" stroke="#FFFFFF" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="11" y="25.5" width="14" height="2.4" rx="1.2" fill="#A7F3D0" />
+        </svg>
+      );
+
+    case 'bank':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <defs>
+            <linearGradient id={`bnk-roof-${uid}`} x1="4" y1="5" x2="32" y2="15" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#334155" />
+              <stop offset="100%" stopColor="#0F172A" />
+            </linearGradient>
+            <linearGradient id={`bnk-col-${uid}`} x1="0" y1="14" x2="0" y2="27" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#F1F5F9" />
+              <stop offset="100%" stopColor="#CBD5E1" />
+            </linearGradient>
+          </defs>
+          <path d="M18 4L32 12.5H4L18 4Z" fill={`url(#bnk-roof-${uid})`} />
+          <circle cx="18" cy="9.2" r="1.8" fill="#FBBF24" />
+          <rect x="5" y="12.5" width="26" height="2.5" rx="1" fill="#475569" />
+          <rect x="7.5" y="15" width="3.5" height="11.5" fill={`url(#bnk-col-${uid})`} />
+          <rect x="13.5" y="15" width="3.5" height="11.5" fill={`url(#bnk-col-${uid})`} />
+          <rect x="19" y="15" width="3.5" height="11.5" fill={`url(#bnk-col-${uid})`} />
+          <rect x="25" y="15" width="3.5" height="11.5" fill={`url(#bnk-col-${uid})`} />
+          <rect x="4" y="26.5" width="28" height="3" rx="1" fill="#1E293B" />
+          <rect x="2.5" y="29.5" width="31" height="2.5" rx="1" fill="#0F172A" />
+        </svg>
+      );
+
+    case 'crypto_wallet':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <defs>
+            <linearGradient id={`wlt-body-${uid}`} x1="3" y1="9" x2="31" y2="30" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#1E293B" />
+              <stop offset="100%" stopColor="#0F172A" />
+            </linearGradient>
+            <linearGradient id={`wlt-coin-${uid}`} x1="16" y1="4" x2="26" y2="14" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#FBBF24" />
+              <stop offset="100%" stopColor="#D97706" />
+            </linearGradient>
+          </defs>
+          <circle cx="22" cy="10" r="6" fill={`url(#wlt-coin-${uid})`} />
+          <rect x="4" y="10" width="26" height="20" rx="4.5" fill={`url(#wlt-body-${uid})`} />
+          <rect x="4" y="10" width="26" height="4.5" rx="2.5" fill="#334155" />
+          <rect x="21" y="17" width="11" height="7" rx="2.5" fill="#2563EB" />
+          <circle cx="25" cy="20.5" r="1.6" fill="#FFFFFF" />
+        </svg>
+      );
+
+    case 'buy_crypto':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <defs>
+            <linearGradient id={`buy-c-${uid}`} x1="5" y1="5" x2="27" y2="27" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#F59E0B" />
+              <stop offset="100%" stopColor="#B45309" />
+            </linearGradient>
+          </defs>
+          <circle cx="16.5" cy="18" r="12" fill={`url(#buy-c-${uid})`} />
+          <circle cx="16.5" cy="18" r="9.2" fill="#FBBF24" fillOpacity="0.35" stroke="#FEF3C7" strokeWidth="1" />
+          <path d="M16.5 12v12M13.5 14.8c0-1.1 1.2-1.8 3-1.8s3 .7 3 1.9c0 1.3-1.5 1.7-3 2-1.6.4-3 .9-3 2.2 0 1.2 1.3 1.9 3 1.9s3-.7 3-1.9" stroke="#FFFFFF" strokeWidth="1.9" strokeLinecap="round" />
+          <circle cx="27" cy="25.5" r="6.2" fill="#10B981" stroke="#FFFFFF" strokeWidth="1.5" />
+          <path d="M27 22.8v5.4M24.3 25.5h5.4" stroke="#FFFFFF" strokeWidth="2" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'swap_crypto':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <circle cx="13" cy="13" r="8.5" fill="#F7931A" />
+          <text x="13" y="16.5" textAnchor="middle" fill="#FFFFFF" fontSize="10" fontWeight="800">₿</text>
+          <circle cx="23" cy="23" r="8.5" fill="#627EEA" stroke="#FFFFFF" strokeWidth="1.5" />
+          <polygon points="23,17.2 26.8,23 23,25.2 19.2,23" fill="#FFFFFF" />
+          <path d="M23.5 8.5h5v5" stroke="#0F172A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M12.5 27.5h-5v-5" stroke="#0F172A" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+
+    case 'swap_cash':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <circle cx="13" cy="14" r="8.5" fill="#059669" />
+          <text x="13" y="17.5" textAnchor="middle" fill="#FFFFFF" fontSize="10" fontWeight="800">$</text>
+          <circle cx="23" cy="22" r="8.5" fill="#1D4ED8" stroke="#FFFFFF" strokeWidth="1.5" />
+          <text x="23" y="25.5" textAnchor="middle" fill="#FFFFFF" fontSize="9.5" fontWeight="800">€</text>
+          <path d="M22 7.5h6v5.5" stroke="#059669" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M14 28.5H8V23" stroke="#1D4ED8" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+
+    case 'card':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <defs>
+            <linearGradient id={`crd-bg-${uid}`} x1="3" y1="7" x2="33" y2="29" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#0F172A" />
+              <stop offset="60%" stopColor="#1E293B" />
+              <stop offset="100%" stopColor="#1D4ED8" />
+            </linearGradient>
+          </defs>
+          <rect x="3" y="7.5" width="30" height="21" rx="4" fill={`url(#crd-bg-${uid})`} />
+          <rect x="6.5" y="13" width="6.5" height="5" rx="1.2" fill="#FBBF24" />
+          <rect x="6.5" y="21.5" width="10" height="2" rx="1" fill="#94A3B8" />
+          <circle cx="25" cy="22.5" r="2.6" fill="#EF4444" />
+          <circle cx="28" cy="22.5" r="2.6" fill="#F59E0B" fillOpacity="0.9" />
+        </svg>
+      );
+
+    case 'vault':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <defs>
+            <linearGradient id={`vlt-bg-${uid}`} x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#475569" />
+              <stop offset="100%" stopColor="#0F172A" />
+            </linearGradient>
+          </defs>
+          <rect x="4" y="5" width="28" height="26" rx="5" fill={`url(#vlt-bg-${uid})`} />
+          <rect x="7" y="8" width="22" height="20" rx="3" fill="#1E293B" stroke="#64748B" strokeWidth="1" />
+          <circle cx="18" cy="18" r="6" fill="#CBD5E1" />
+          <circle cx="18" cy="18" r="2.5" fill="#0F172A" />
+          <path d="M18 12v3M18 21v3M12 18h3M21 18h3" stroke="#0F172A" strokeWidth="1.4" strokeLinecap="round" />
+          <rect x="27" y="13.5" width="2.2" height="9" rx="1" fill="#FBBF24" />
+        </svg>
+      );
+
+    case 'loan':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <rect x="3" y="8.5" width="26" height="16" rx="3.5" fill="#065F46" />
+          <rect x="5.5" y="11" width="21" height="11" rx="2" stroke="#6EE7B7" strokeWidth="1" fill="#047857" />
+          <circle cx="16" cy="16.5" r="3.4" fill="#A7F3D0" />
+          <text x="16" y="19" textAnchor="middle" fill="#064E3B" fontSize="8" fontWeight="800">$</text>
+          <circle cx="27" cy="24" r="6" fill="#F59E0B" stroke="#FFFFFF" strokeWidth="1.4" />
+          <path d="M24.8 24l1.5 1.5 3-3" stroke="#FFFFFF" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+
+    case 'invest':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <defs>
+            <linearGradient id={`inv-bg-${uid}`} x1="3" y1="4" x2="33" y2="32" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#0F172A" />
+              <stop offset="100%" stopColor="#1E3A8A" />
+            </linearGradient>
+          </defs>
+          <rect x="3" y="4" width="30" height="28" rx="7" fill={`url(#inv-bg-${uid})`} />
+          <rect x="8.5" y="21" width="3.8" height="6" rx="1" fill="#38BDF8" />
+          <rect x="14.5" y="17" width="3.8" height="10" rx="1" fill="#60A5FA" />
+          <rect x="20.5" y="13" width="3.8" height="14" rx="1" fill="#34D399" />
+          <path d="M8.5 17.5L15 13l5 2.5 7.5-7M27.5 8.5h-4.5M27.5 8.5V13" stroke="#FBBF24" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+
+    case 'statement':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <rect x="6" y="4" width="22" height="28" rx="3.5" fill="#F8FAFC" stroke="#CBD5E1" strokeWidth="1.4" />
+          <rect x="6" y="4" width="22" height="7" rx="3" fill="#1E293B" />
+          <rect x="9.5" y="14.5" width="15" height="2" rx="1" fill="#64748B" />
+          <rect x="9.5" y="19" width="11" height="2" rx="1" fill="#94A3B8" />
+          <rect x="9.5" y="23.5" width="13" height="2" rx="1" fill="#94A3B8" />
+          <circle cx="27" cy="26" r="5.5" fill="#2563EB" stroke="#FFFFFF" strokeWidth="1.4" />
+          <path d="M25 26l1.4 1.4 2.8-2.8" stroke="#FFFFFF" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      );
+
+    case 'support':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <defs>
+            <linearGradient id={`sup-bg-${uid}`} x1="3" y1="3" x2="33" y2="33" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#1D4ED8" />
+              <stop offset="100%" stopColor="#0F172A" />
+            </linearGradient>
+          </defs>
+          <circle cx="18" cy="18" r="15.5" fill={`url(#sup-bg-${uid})`} />
+          <path d="M10.5 18.5v-1a7.5 7.5 0 0 1 15 0v1" stroke="#E2E8F0" strokeWidth="2.4" strokeLinecap="round" />
+          <rect x="8" y="17.5" width="4.2" height="7" rx="2" fill="#38BDF8" />
+          <rect x="23.8" y="17.5" width="4.2" height="7" rx="2" fill="#38BDF8" />
+          <path d="M25 24.5c0 2.2-1.8 3.5-5 3.5h-2" stroke="#94A3B8" strokeWidth="1.8" strokeLinecap="round" />
+          <rect x="14.5" y="26.5" width="4.5" height="2.6" rx="1.3" fill="#34D399" />
+          <circle cx="26.5" cy="9.5" r="3.2" fill="#10B981" stroke="#FFFFFF" strokeWidth="1.2" />
+        </svg>
+      );
+
+    case 'check_deposit':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <rect x="3" y="8" width="30" height="20" rx="3.5" fill="#F1F5F9" stroke="#94A3B8" strokeWidth="1.4" />
+          <rect x="3" y="8" width="30" height="5" rx="2.5" fill="#0F172A" />
+          <rect x="6.5" y="16" width="14" height="2" rx="1" fill="#475569" />
+          <rect x="6.5" y="20" width="9" height="2" rx="1" fill="#94A3B8" />
+          <rect x="23" y="16" width="7" height="5" rx="1" fill="#DBEAFE" stroke="#2563EB" strokeWidth="1" />
+          <rect x="6.5" y="24" width="22" height="1.5" rx="0.7" fill="#64748B" />
+        </svg>
+      );
+
+    case 'gift_card':
+      return (
+        <svg width={size} height={size} viewBox="0 0 36 36" fill="none" className={`shrink-0 ${className}`} aria-hidden="true">
+          <defs>
+            <linearGradient id={`gft-bg-${uid}`} x1="3" y1="8" x2="33" y2="28" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stopColor="#059669" />
+              <stop offset="100%" stopColor="#0F766E" />
+            </linearGradient>
+          </defs>
+          <rect x="3" y="8" width="30" height="20" rx="4" fill={`url(#gft-bg-${uid})`} />
+          <rect x="15.5" y="8" width="5" height="20" fill="#FBBF24" />
+          <rect x="3" y="15.5" width="30" height="4.5" fill="#FBBF24" />
+          <circle cx="18" cy="17.8" r="2.8" fill="#FEF3C7" />
+        </svg>
+      );
+  }
+}
+
+export function AtmosphericBackdrop() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 overflow-hidden z-0">
+      <div className="absolute -top-36 left-1/2 -translate-x-1/2 w-[900px] h-[440px] rounded-full bg-blue-500/10 dark:bg-blue-600/20 blur-3xl" />
+      <div className="absolute top-1/3 -right-32 w-[420px] h-[420px] rounded-full bg-indigo-400/10 dark:bg-indigo-600/12 blur-3xl" />
+      <div className="absolute bottom-0 -left-24 w-[380px] h-[380px] rounded-full bg-sky-400/10 dark:bg-blue-900/15 blur-3xl" />
+    </div>
+  );
+}
+
+export function SapphireWavePattern({ className = 'opacity-55' }: { className?: string }) {
+  const uid = React.useId().replace(/:/g, '');
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 640 320"
+      preserveAspectRatio="none"
+      className={`pointer-events-none absolute inset-0 w-full h-full ${className}`}
+    >
+      <defs>
+        <radialGradient id={`sap-glow-${uid}`} cx="15%" cy="15%" r="60%">
+          <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.45" />
+          <stop offset="100%" stopColor="#1D4ED8" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`sap-w1-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#2563EB" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="#0F172A" stopOpacity="0.05" />
+        </linearGradient>
+        <linearGradient id={`sap-w2-${uid}`} x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stopColor="#60A5FA" stopOpacity="0.18" />
+          <stop offset="100%" stopColor="#1E3A8A" stopOpacity="0.02" />
+        </linearGradient>
+      </defs>
+      <rect width="640" height="320" fill={`url(#sap-glow-${uid})`} />
+      <path d="M 280 320 C 330 220 430 165 640 140 L 640 320 Z" fill={`url(#sap-w1-${uid})`} />
+      <path d="M 350 320 C 420 245 510 210 640 195 L 640 320 Z" fill={`url(#sap-w2-${uid})`} />
+      <path
+        d="M 0 190 C 120 155 210 220 340 175 C 455 135 535 65 640 45 L 640 0 L 0 0 Z"
+        fill={`url(#sap-w2-${uid})`}
+        opacity="0.45"
+      />
+    </svg>
+  );
+}
+
+export function RealisticEmvChip({ platinum = false }: { platinum?: boolean }) {
+  const uid = React.useId().replace(/:/g, '');
+  return (
+    <svg width="46" height="34" viewBox="0 0 46 34" fill="none" className="shrink-0 drop-shadow-sm" aria-hidden="true">
+      <defs>
+        <linearGradient id={`chip-${uid}`} x1="0" y1="0" x2="46" y2="34" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor={platinum ? '#F8FAFC' : '#FDE68A'} />
+          <stop offset="45%" stopColor={platinum ? '#CBD5E1' : '#F59E0B'} />
+          <stop offset="100%" stopColor={platinum ? '#94A3B8' : '#B45309'} />
+        </linearGradient>
+      </defs>
+      <rect x="0.5" y="0.5" width="45" height="33" rx="6" fill={`url(#chip-${uid})`} stroke={platinum ? '#E2E8F0' : '#FEF3C7'} strokeOpacity="0.65" />
+      <path
+        d="M15 0.5V11M15 23V33.5M31 0.5V11M31 23V33.5M0.5 11.5H15M31 11.5H45.5M0.5 22.5H15M31 22.5H45.5M15 11.5H31V22.5H15V11.5Z"
+        stroke={platinum ? '#475569' : '#78350F'}
+        strokeOpacity="0.48"
+        strokeWidth="1.2"
+      />
+      <rect x="19" y="14" width="8" height="6" rx="1.5" stroke={platinum ? '#475569' : '#78350F'} strokeOpacity="0.48" strokeWidth="1" />
+    </svg>
+  );
+}
+
+export function ContactlessWaves({ className = 'text-white/75' }: { className?: string }) {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      <path d="M8.5 15.5a5 5 0 0 0 0-7" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M12 18a8.5 8.5 0 0 0 0-12" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      <path d="M15.5 20.5a12 12 0 0 0 0-17" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+export function AgentAvatar({ size = 38 }: { size?: number }) {
+  const uid = React.useId().replace(/:/g, '');
+  return (
+    <svg width={size} height={size} viewBox="0 0 40 40" fill="none" className="shrink-0" aria-hidden="true">
+      <defs>
+        <linearGradient id={`ag-${uid}`} x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#1C3D8F" />
+          <stop offset="100%" stopColor="#09122E" />
+        </linearGradient>
+      </defs>
+      <circle cx="20" cy="20" r="19.5" fill={`url(#ag-${uid})`} stroke="#60A5FA" strokeOpacity="0.35" />
+      <circle cx="20" cy="15.5" r="5.5" fill="#E2E8F0" />
+      <path d="M10.5 31c1.2-5 5-7.5 9.5-7.5s8.3 2.5 9.5 7.5" fill="#93C5FD" />
+      <path d="M11 16.5v-1.2a9 9 0 0 1 18 0v1.2" stroke="#38BDF8" strokeWidth="2" strokeLinecap="round" />
+      <rect x="8.8" y="15.2" width="3.2" height="5.5" rx="1.6" fill="#38BDF8" />
+      <rect x="28" y="15.2" width="3.2" height="5.5" rx="1.6" fill="#38BDF8" />
+    </svg>
+  );
+}
+
+const FEMALE_FIRST_NAMES = new Set([
+  'margaret', 'jennifer', 'linda', 'elizabeth', 'sarah', 'sofia', 'valentina',
+  'yuki', 'chiara', 'emma', 'greta', 'fatima', 'elena', 'maria', 'anna',
+  'sophia', 'olivia', 'emily', 'chloe', 'claire', 'victoria', 'rachel',
+  'hannah', 'laura', 'grace', 'amara', 'nadia', 'aisha', 'zainab', 'meera',
+]);
+
+const MALE_FIRST_NAMES = new Set([
+  'james', 'robert', 'michael', 'william', 'david', 'miguel', 'mateo',
+  'hiroshi', 'wei', 'giuseppe', 'lukas', 'hans', 'ahmed', 'arthur', 'carlos',
+  'john', 'daniel', 'alexander', 'benjamin', 'charles', 'edward', 'thomas',
+  'christopher', 'matthew', 'anthony', 'joshua', 'samuel', 'oliver', 'liam',
+  'noah', 'ethan', 'omar', 'ibrahim', 'ali', 'yusuf', 'marcus', 'richard',
+]);
+
+export function inferGenderFromName(name?: string): 'male' | 'female' | 'neutral' {
+  if (!name) return 'neutral';
+  const first = name.trim().split(/[\s·]+/)[0]?.toLowerCase() || '';
+  if (FEMALE_FIRST_NAMES.has(first)) return 'female';
+  if (MALE_FIRST_NAMES.has(first)) return 'male';
+  return 'neutral';
+}
+
+export function resolveAvatarGender(gender?: string, name?: string): 'male' | 'female' | 'neutral' {
+  const g = (gender || '').trim().toLowerCase();
+  if (g === 'male' || g === 'm') return 'male';
+  if (g === 'female' || g === 'f') return 'female';
+  if (g === 'other' || g === 'prefer not to say') {
+    const inferred = inferGenderFromName(name);
+    return inferred !== 'neutral' ? inferred : 'neutral';
+  }
+  return inferGenderFromName(name);
+}
+
+export function UserAvatar({
+  gender,
+  name,
+  size = 40,
+  rounded = 'full',
+  className = '',
+}: {
+  gender?: string;
+  name?: string;
+  size?: number;
+  rounded?: 'full' | 'xl' | '2xl';
+  className?: string;
+}) {
+  const uid = React.useId().replace(/:/g, '');
+  const resolved = resolveAvatarGender(gender, name);
+  const radiusClass =
+    rounded === '2xl' ? 'rounded-2xl' : rounded === 'xl' ? 'rounded-xl' : 'rounded-full';
+  const label =
+    resolved === 'male'
+      ? `${name || 'Account'} male contact profile`
+      : resolved === 'female'
+      ? `${name || 'Account'} female contact profile`
+      : `${name || 'Account'} contact profile`;
+
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 48 48"
+      fill="none"
+      className={`shrink-0 ${radiusClass} shadow-sm ${className}`}
+      role="img"
+      aria-label={label}
+    >
+      <defs>
+        <radialGradient id={`ua-bg-${uid}`} cx="30%" cy="22%" r="78%">
+          <stop offset="0%" stopColor="#2A55BA" />
+          <stop offset="55%" stopColor="#122863" />
+          <stop offset="100%" stopColor="#08112B" />
+        </radialGradient>
+        <linearGradient id={`ua-skin-${uid}`} x1="16" y1="10" x2="32" y2="28" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#F3F7FF" />
+          <stop offset="100%" stopColor="#CBD8EE" />
+        </linearGradient>
+        <linearGradient id={`ua-suit-${uid}`} x1="10" y1="30" x2="38" y2="48" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#3B6CD8" />
+          <stop offset="100%" stopColor="#162E6E" />
+        </linearGradient>
+        <clipPath id={`ua-clip-${uid}`}>
+          <rect
+            x="0"
+            y="0"
+            width="48"
+            height="48"
+            rx={rounded === '2xl' ? '12' : rounded === 'xl' ? '10' : '24'}
+          />
+        </clipPath>
+      </defs>
+
+      <g clipPath={`url(#ua-clip-${uid})`}>
+        <rect width="48" height="48" fill={`url(#ua-bg-${uid})`} />
+        <circle cx="24" cy="24" r="22" stroke="#93C5FD" strokeOpacity="0.22" strokeWidth="1" />
+
+        {resolved === 'male' && (
+          <>
+            {/* Tailored Male Suit Shoulders & Collar */}
+            <path
+              d="M7 48C8.2 38.6 15.2 33.4 24 33.4C32.8 33.4 39.8 38.6 41 48H7Z"
+              fill={`url(#ua-suit-${uid})`}
+            />
+            {/* Shirt Collar V */}
+            <path d="M19.2 33.6L24 41.2L28.8 33.6L24 32.8L19.2 33.6Z" fill="#EFF6FF" />
+            {/* Suit Lapels */}
+            <path d="M16.5 34.8L22.6 44.5L19.4 48H15.2L16.5 34.8Z" fill="#0F204F" fillOpacity="0.55" />
+            <path d="M31.5 34.8L25.4 44.5L28.6 48H32.8L31.5 34.8Z" fill="#0F204F" fillOpacity="0.55" />
+            {/* Tie */}
+            <path d="M23 36.2H25L25.6 43.2L24 45.4L22.4 43.2L23 36.2Z" fill="#60A5FA" />
+            {/* Neck */}
+            <path d="M20.8 28.5H27.2V34.2C27.2 35.6 25.8 36.6 24 36.6C22.2 36.6 20.8 35.6 20.8 34.2V28.5Z" fill="#DCE6F7" />
+            {/* Male Face & Jawline */}
+            <path
+              d="M16.6 18.2C16.6 13.4 19.9 10.4 24 10.4C28.1 10.4 31.4 13.4 31.4 18.2V21.5C31.4 26.2 28 29.8 24 29.8C20 29.8 16.6 26.2 16.6 21.5V18.2Z"
+              fill={`url(#ua-skin-${uid})`}
+            />
+            {/* Ears */}
+            <ellipse cx="16.2" cy="20.6" rx="1.2" ry="2.2" fill="#DCE6F7" />
+            <ellipse cx="31.8" cy="20.6" rx="1.2" ry="2.2" fill="#DCE6F7" />
+            {/* Male Cropped Hair */}
+            <path
+              d="M16.2 18.4C15.9 13.8 18.9 9.2 24.3 9.2C29.4 9.2 32.1 13.1 31.8 18.4C31.1 15.6 29.4 14.3 26.8 14.1C24.4 13.9 21.4 14.7 19.5 14.5C17.8 14.3 16.7 16.1 16.2 18.4Z"
+              fill="#0E1C42"
+            />
+            {/* Subtle Brow & Feature Shading */}
+            <path d="M19.8 19.8H22M26 19.8H28.2" stroke="#1E3A8A" strokeOpacity="0.45" strokeWidth="1.15" strokeLinecap="round" />
+            <path d="M21.8 25.2C22.6 26 25.4 26 26.2 25.2" stroke="#1E3A8A" strokeOpacity="0.35" strokeWidth="1.1" strokeLinecap="round" />
+          </>
+        )}
+
+        {resolved === 'female' && (
+          <>
+            {/* Back Layer Hair */}
+            <path
+              d="M14.5 22C14.5 13.8 18.5 9.2 24 9.2C29.5 9.2 33.5 13.8 33.5 22V31.5C33.5 32.8 31.8 34 30.2 33.5H17.8C16.2 34 14.5 32.8 14.5 31.5V22Z"
+              fill="#0D1A3E"
+            />
+            {/* Tailored Blazer Shoulders */}
+            <path
+              d="M8 48C9.2 39 15.6 33.8 24 33.8C32.4 33.8 38.8 39 40 48H8Z"
+              fill={`url(#ua-suit-${uid})`}
+            />
+            {/* Blouse Scoop Neckline */}
+            <path d="M19 34C20.5 38.5 22.2 40.4 24 40.4C25.8 40.4 27.5 38.5 29 34L24 33.2L19 34Z" fill="#EFF6FF" />
+            {/* Neck */}
+            <path d="M21.2 28.4H26.8V34C26.8 35.3 25.5 36.2 24 36.2C22.5 36.2 21.2 35.3 21.2 34V28.4Z" fill="#DCE6F7" />
+            {/* Female Face Contour */}
+            <path
+              d="M17.2 18.5C17.2 13.8 20.1 11 24 11C27.9 11 30.8 13.8 30.8 18.5V21.2C30.8 25.8 27.7 29.4 24 29.4C20.3 29.4 17.2 25.8 17.2 21.2V18.5Z"
+              fill={`url(#ua-skin-${uid})`}
+            />
+            {/* Parted Front Hair */}
+            <path
+              d="M16.5 19.2C16.8 13.5 20 10.2 24.4 10.2C28.8 10.2 31.4 13.8 31.5 19.2C30.2 15.8 27.8 14 25.2 13.5C22.4 14.5 19.4 15.8 16.5 19.2Z"
+              fill="#112250"
+            />
+            <path d="M20 20H22M26 20H28" stroke="#1E3A8A" strokeOpacity="0.45" strokeWidth="1.1" strokeLinecap="round" />
+            <path d="M22.2 25.1C23 25.8 25 25.8 25.8 25.1" stroke="#1E3A8A" strokeOpacity="0.35" strokeWidth="1.1" strokeLinecap="round" />
+          </>
+        )}
+
+        {resolved === 'neutral' && (
+          <>
+            <path
+              d="M8 48C9.2 38.8 15.8 33.6 24 33.6C32.2 33.6 38.8 38.8 40 48H8Z"
+              fill={`url(#ua-suit-${uid})`}
+            />
+            <path d="M19.5 33.8L24 40.5L28.5 33.8H19.5Z" fill="#EFF6FF" />
+            <circle cx="24" cy="20" r="7.8" fill={`url(#ua-skin-${uid})`} />
+          </>
+        )}
+      </g>
+    </svg>
+  );
+}
+
+

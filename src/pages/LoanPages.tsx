@@ -17,44 +17,49 @@ import { api } from '../services/api';
 import { LoanItem } from '../types';
 import { formatMoney } from '../data/constants';
 import { LoadingSpinner } from '../components/LayoutChrome';
+import { AtmosphericBackdrop, SapphireWavePattern } from '../components/BrandAssets';
 
 export function LoanPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-3 sticky top-0 z-20">
+    <div className="relative min-h-screen bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 pb-24 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-20 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-3">
         <button
           onClick={() => navigate('/dashboard')}
-          className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300"
+          className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
         >
           <ArrowLeft size={18} />
         </button>
         <div>
           <h1 className="font-bold text-lg text-slate-900 dark:text-white">Credit & Institutional Loans</h1>
-          <p className="text-xs text-slate-500">Flexible liquidity backed by your multi-currency vault</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Flexible liquidity backed by your multi-currency vault</p>
         </div>
       </div>
 
-      <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-6">
-        <div className="bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 rounded-3xl p-6 text-white shadow-xl">
-          <p className="text-xs uppercase tracking-widest text-blue-300 font-semibold">Prestige Credit Desk</p>
-          <h2 className="text-2xl font-bold mt-1">Instant Credit Up to $500,000</h2>
-          <p className="text-xs text-slate-300 mt-2 leading-relaxed">
-            Access low-interest personal lines, crypto-collateralized liquidity, or corporate bridge financing at a flat 5% institutional rate with instant settlement upon approval.
-          </p>
-          <div className="grid grid-cols-3 gap-3 mt-5 pt-4 border-t border-white/10 text-center">
-            <div>
-              <p className="text-[10px] text-slate-400 uppercase">Fixed APR</p>
-              <p className="font-mono font-bold text-base text-emerald-400">5.0%</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-slate-400 uppercase">Min / Max</p>
-              <p className="font-mono font-bold text-base">$100 – $500k</p>
-            </div>
-            <div>
-              <p className="text-[10px] text-slate-400 uppercase">Terms</p>
-              <p className="font-mono font-bold text-base">30–180 Days</p>
+      <div className="relative z-10 max-w-2xl mx-auto p-4 sm:p-6 space-y-6">
+        <div className="relative overflow-hidden rounded-3xl p-6 text-white shadow-2xl shadow-blue-950/25 border border-blue-400/20 bg-gradient-to-br from-[#1C3D8F] via-[#102359] to-[#09122E]">
+          <SapphireWavePattern />
+          <div className="relative z-10">
+            <p className="text-xs uppercase tracking-widest text-blue-300 font-semibold">Prestige Credit Desk</p>
+            <h2 className="text-2xl font-bold mt-1">Instant Credit Up to $500,000</h2>
+            <p className="text-xs text-slate-300 mt-2 leading-relaxed">
+              Access low-interest personal lines, crypto-collateralized liquidity, or corporate bridge financing at a flat 5% institutional rate with instant settlement upon approval.
+            </p>
+            <div className="grid grid-cols-3 divide-x divide-white/10 mt-5 pt-4 border-t border-white/10 text-center">
+              <div className="px-2">
+                <p className="text-[10px] text-slate-300 uppercase tracking-wider">Fixed APR</p>
+                <p className="font-mono tabular-nums font-bold text-base text-emerald-400 mt-0.5">5.0%</p>
+              </div>
+              <div className="px-2">
+                <p className="text-[10px] text-slate-300 uppercase tracking-wider">Min / Max</p>
+                <p className="font-mono tabular-nums font-bold text-base mt-0.5">$100 – $500k</p>
+              </div>
+              <div className="px-2">
+                <p className="text-[10px] text-slate-300 uppercase tracking-wider">Terms</p>
+                <p className="font-mono tabular-nums font-bold text-base mt-0.5">30–180 Days</p>
+              </div>
             </div>
           </div>
         </div>
@@ -62,13 +67,13 @@ export function LoanPage() {
         <div className="grid sm:grid-cols-2 gap-4">
           <button
             onClick={() => navigate('/loan/take')}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-left hover:border-blue-500 transition-all group"
+            className="h-full flex flex-col bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] rounded-3xl p-5 text-left hover:border-blue-500/70 transition-all group"
           >
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+            <div className="flex items-center justify-between mb-3 w-full">
+              <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                 <FilePlus2 size={22} />
               </div>
-              <ArrowRight size={18} className="text-slate-400 group-hover:text-blue-600 transition-colors" />
+              <ArrowRight size={18} className="text-slate-400 group-hover:text-blue-600 transition-colors shrink-0" />
             </div>
             <h3 className="font-bold text-base text-slate-900 dark:text-white">Apply For a Loan</h3>
             <p className="text-xs text-slate-500 mt-1">
@@ -78,13 +83,13 @@ export function LoanPage() {
 
           <button
             onClick={() => navigate('/loan/status')}
-            className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 text-left hover:border-blue-500 transition-all group"
+            className="h-full flex flex-col bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] rounded-3xl p-5 text-left hover:border-blue-500/70 transition-all group"
           >
-            <div className="flex items-center justify-between mb-3">
-              <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center">
+            <div className="flex items-center justify-between mb-3 w-full">
+              <div className="w-11 h-11 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
                 <ClipboardCheck size={22} />
               </div>
-              <ArrowRight size={18} className="text-slate-400 group-hover:text-blue-600 transition-colors" />
+              <ArrowRight size={18} className="text-slate-400 group-hover:text-blue-600 transition-colors shrink-0" />
             </div>
             <h3 className="font-bold text-base text-slate-900 dark:text-white">Loan Applications & Repay</h3>
             <p className="text-xs text-slate-500 mt-1">
@@ -93,7 +98,7 @@ export function LoanPage() {
           </button>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_6px_20px_-12px_rgba(15,23,42,0.12)] p-4 flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
           <ShieldCheck size={18} className="text-blue-600 shrink-0" />
           <span>No early repayment penalties. Repayments settle immediately from your USD cash balance.</span>
         </div>
@@ -139,22 +144,23 @@ export function TakeLoanPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-3 sticky top-0 z-20">
+    <div className="relative min-h-screen bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 pb-24 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-20 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-3">
         <button
           onClick={() => navigate('/loan')}
-          className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300"
+          className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
         >
           <ArrowLeft size={18} />
         </button>
         <div>
           <h1 className="font-bold text-lg text-slate-900 dark:text-white">Apply For Loan</h1>
-          <p className="text-xs text-slate-500">Institutional Underwriting Request</p>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Institutional Underwriting Request</p>
         </div>
       </div>
 
-      <div className="max-w-xl mx-auto p-4 sm:p-6">
-        <form onSubmit={handleSubmit} className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 space-y-5">
+      <div className="relative z-10 max-w-xl mx-auto p-4 sm:p-6">
+        <form onSubmit={handleSubmit} className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_12px_32px_-14px_rgba(15,23,42,0.16)] p-6 space-y-5">
           {error && (
             <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-xs text-red-600 dark:text-red-400">
               {error}
@@ -174,17 +180,17 @@ export function TakeLoanPage() {
                 step="any"
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="w-full pl-9 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-mono text-lg font-bold text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
+                className="w-full min-w-0 pl-9 pr-4 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-lg font-bold tabular-nums text-slate-900 dark:text-white focus:outline-none focus:border-blue-500"
                 required
               />
             </div>
-            <div className="flex gap-2 mt-2">
+            <div className="flex flex-wrap gap-2 mt-2">
               {[1000, 5000, 15000, 50000].map((preset) => (
                 <button
                   key={preset}
                   type="button"
                   onClick={() => setAmount(String(preset))}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-mono font-semibold text-slate-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-950/50"
+                  className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] tabular-nums font-semibold text-slate-600 dark:text-slate-300 hover:bg-blue-50 dark:hover:bg-blue-950/50"
                 >
                   ${preset.toLocaleString()}
                 </button>
@@ -197,7 +203,7 @@ export function TakeLoanPage() {
             <select
               value={type}
               onChange={(e) => setType(e.target.value)}
-              className="w-full px-3.5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
+              className="w-full min-w-0 px-3.5 py-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-sm text-slate-900 dark:text-white"
             >
               <option value="Personal Credit Line">Personal Credit Line</option>
               <option value="Collateralized Credit Line">Crypto-Backed Liquidity Line</option>
@@ -207,7 +213,7 @@ export function TakeLoanPage() {
 
           <div>
             <label className="text-xs font-semibold text-slate-600 dark:text-slate-400 block mb-1.5">Repayment Term</label>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
               {[30, 60, 90, 180].map((d) => (
                 <button
                   key={d}
@@ -310,37 +316,38 @@ export function LoanStatusPage() {
   if (loading) return <LoadingSpinner fullScreen />;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center justify-between sticky top-0 z-20">
+    <div className="relative min-h-screen bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 pb-24 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-20 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/loan')}
-            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300"
+            className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 flex items-center justify-center text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
           >
             <ArrowLeft size={18} />
           </button>
           <div>
             <h1 className="font-bold text-lg text-slate-900 dark:text-white">Loan Applications Status</h1>
-            <p className="text-xs text-slate-500">Manage active credit & repayments</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Manage active credit & repayments</p>
           </div>
         </div>
         <button
           onClick={() => navigate('/loan/take')}
-          className="px-3.5 py-2 bg-slate-900 dark:bg-blue-600 text-white rounded-xl text-xs font-semibold whitespace-nowrap shrink-0"
+          className="px-3.5 py-2 bg-gradient-to-r from-[#16347D] to-[#1D4ED8] text-white rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 shadow-sm"
         >
           New Loan
         </button>
       </div>
 
-      <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-4">
+      <div className="relative z-10 max-w-2xl mx-auto p-4 sm:p-6 space-y-4">
         {loans.length === 0 ? (
-          <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-8 text-center space-y-3">
-            <Banknote size={32} className="mx-auto text-slate-400" />
+          <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.14)] p-8 text-center space-y-3">
+            <Banknote size={32} className="mx-auto text-blue-500" />
             <h2 className="font-bold text-base text-slate-900 dark:text-white">No Loan Applications Found</h2>
             <p className="text-xs text-slate-500">Submit a credit application to access instant institutional liquidity.</p>
             <button
               onClick={() => navigate('/loan/take')}
-              className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-semibold"
+              className="px-5 py-2.5 bg-gradient-to-r from-[#16347D] to-[#1D4ED8] text-white rounded-xl text-xs font-semibold shadow-sm"
             >
               Apply Now
             </button>
@@ -354,7 +361,7 @@ export function LoanStatusPage() {
             return (
               <div
                 key={loan.id}
-                className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4"
+                className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.14)] p-5 space-y-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
@@ -383,17 +390,17 @@ export function LoanStatusPage() {
                 </div>
 
                 <div className="grid grid-cols-3 gap-3 bg-slate-50 dark:bg-slate-950 rounded-xl p-3 text-xs border border-slate-100 dark:border-slate-800">
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-slate-500">Principal</p>
-                    <p className="font-mono font-bold text-slate-900 dark:text-white mt-0.5">${formatMoney(loan.amount)}</p>
+                    <p className="font-mono font-bold text-slate-900 dark:text-white mt-0.5 truncate">${formatMoney(loan.amount)}</p>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-slate-500">Repaid</p>
-                    <p className="font-mono font-bold text-emerald-600 mt-0.5">${formatMoney(loan.repaid_amount)}</p>
+                    <p className="font-mono font-bold text-emerald-600 mt-0.5 truncate">${formatMoney(loan.repaid_amount)}</p>
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-slate-500">Remaining</p>
-                    <p className="font-mono font-bold text-slate-900 dark:text-white mt-0.5">${formatMoney(remaining)}</p>
+                    <p className="font-mono font-bold text-slate-900 dark:text-white mt-0.5 truncate">${formatMoney(remaining)}</p>
                   </div>
                 </div>
 
@@ -429,7 +436,7 @@ export function LoanStatusPage() {
                       value={repayAmounts[loan.id] || ''}
                       onChange={(e) => setRepayAmounts((prev) => ({ ...prev, [loan.id]: e.target.value }))}
                       placeholder={`Repay USD (max ${formatMoney(remaining)})`}
-                      className="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono"
+                      className="flex-1 min-w-0 w-full px-3.5 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-xs font-mono"
                     />
                     <button
                       onClick={() => handleRepay(loan)}

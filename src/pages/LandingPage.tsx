@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -25,7 +25,92 @@ import {
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { HERO_IMAGES, SERVICE_IMAGES, UNIQUE_CRYPTO_SYMBOLS, formatMoney } from '../data/constants';
-import { BrandLogo, CoinIcon, FlagIcon, PaymentBrandMark } from '../components/BrandAssets';
+import {
+  BrandLogo,
+  CoinIcon,
+  ContactlessWaves,
+  FlagIcon,
+  PaymentBrandMark,
+  RealisticEmvChip,
+  SapphireWavePattern,
+  UserAvatar,
+} from '../components/BrandAssets';
+
+function TypewriterBrandTitle() {
+  const fullText = 'Prestige Global Finance';
+  const [count, setCount] = useState(() => {
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return fullText.length;
+    }
+    return 0;
+  });
+
+  useEffect(() => {
+    if (count >= fullText.length) return;
+    const timer = setTimeout(() => {
+      setCount((c) => c + 1);
+    }, 55);
+    return () => clearTimeout(timer);
+  }, [count, fullText.length]);
+
+  return (
+    <div className="mb-3 inline-flex items-center justify-center min-h-[28px]">
+      <span className="text-sm sm:text-base font-bold tracking-[0.2em] uppercase text-blue-300 drop-shadow-sm">
+        {fullText.slice(0, count)}
+      </span>
+      <span
+        aria-hidden="true"
+        className="ml-1 inline-block w-[2px] h-4 sm:h-5 bg-blue-400 animate-caret-blink align-middle"
+      />
+    </div>
+  );
+}
+
+function ScrollReveal({
+  children,
+  className = '',
+  delay = 0,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  delay?: number;
+}) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(() => {
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return true;
+    }
+    return false;
+  });
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || visible) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.12, rootMargin: '0px 0px -32px 0px' }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visible]);
+
+  return (
+    <div
+      ref={ref}
+      style={{ transitionDelay: `${delay}ms` }}
+      className={`transition-all duration-700 ease-out will-change-transform ${
+        visible ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-6 scale-[0.985]'
+      } ${className}`}
+    >
+      {children}
+    </div>
+  );
+}
 
 function HeroLoanEstimator() {
   const [amount, setAmount] = useState('10000');
@@ -42,7 +127,7 @@ function HeroLoanEstimator() {
         <span className="text-xs font-mono text-emerald-300">5.0% APR</span>
       </div>
       <div className="grid grid-cols-2 gap-3 mb-3">
-        <div>
+        <div className="min-w-0">
           <label className="block text-[11px] text-slate-300 mb-1">Amount (USD)</label>
           <input
             type="number"
@@ -50,15 +135,15 @@ function HeroLoanEstimator() {
             onChange={(e) => setAmount(e.target.value)}
             min={500}
             max={500000}
-            className="w-full px-3 py-2 rounded-lg bg-slate-900/70 border border-white/20 text-sm font-mono text-white focus:outline-none focus:border-blue-400"
+            className="w-full min-w-0 px-3 py-2 rounded-lg bg-slate-900/70 border border-white/20 text-sm font-mono text-white focus:outline-none focus:border-blue-400"
           />
         </div>
-        <div>
+        <div className="min-w-0">
           <label className="block text-[11px] text-slate-300 mb-1">Duration (Days)</label>
           <select
             value={days}
             onChange={(e) => setDays(e.target.value)}
-            className="w-full px-3 py-2 rounded-lg bg-slate-900/70 border border-white/20 text-sm text-white focus:outline-none focus:border-blue-400"
+            className="w-full min-w-0 px-3 py-2 rounded-lg bg-slate-900/70 border border-white/20 text-sm text-white focus:outline-none focus:border-blue-400"
           >
             <option value="30">30 Days</option>
             <option value="60">60 Days</option>
@@ -206,6 +291,7 @@ export default function LandingPage() {
   const [openFaq, setOpenFaq] = useState<number[]>([0]);
   const [newsletterEmail, setNewsletterEmail] = useState('');
   const [newsletterSaved, setNewsletterSaved] = useState(false);
+  const [landingCardFlipped, setLandingCardFlipped] = useState(false);
 
   useEffect(() => {
     const timer = setInterval(() => setSlideIdx((p) => (p + 1) % HERO_SLIDES.length), 6000);
@@ -332,7 +418,8 @@ export default function LandingPage() {
         </div>
 
         <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center py-16">
-          <div className="min-h-[150px] flex flex-col items-center justify-center mb-8">
+          <div className="min-h-[168px] flex flex-col items-center justify-center mb-8">
+            <TypewriterBrandTitle />
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold leading-tight text-white max-w-4xl mx-auto [text-wrap:balance]">
               {HERO_SLIDES[slideIdx].title}{' '}
               <span className="text-blue-400">{HERO_SLIDES[slideIdx].highlight}</span>
@@ -445,92 +532,182 @@ export default function LandingPage() {
       {/* About Company Section */}
       <section id="about" className="py-16 bg-slate-50">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-center text-slate-900 mb-8">
-            About Prestige Global Finance
-          </h2>
+          <ScrollReveal>
+            <h2 className="text-3xl font-bold text-center text-slate-900 mb-8">
+              About Prestige Global Finance
+            </h2>
+          </ScrollReveal>
 
-          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
-            <div className="bg-gradient-to-r from-slate-800 to-slate-900 px-6 py-4 flex items-center justify-between">
-              <h3 className="text-white font-semibold text-base sm:text-lg">Institutional Overview</h3>
-              <ChevronUp className="w-5 h-5 text-white" />
+          <ScrollReveal delay={80}>
+            <div className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+              <div className="bg-gradient-to-r from-slate-800 to-slate-900 px-6 py-4 flex items-center justify-between">
+                <h3 className="text-white font-semibold text-base sm:text-lg">Institutional Overview</h3>
+                <ChevronUp className="w-5 h-5 text-white" />
+              </div>
+              <div className="p-6 space-y-4 text-slate-600 text-sm md:text-base leading-relaxed">
+                <p>
+                  Prestige Global Finance is a premier, high-technology financial institution operating across Canada, the United Kingdom, Australia, and Singapore. We are built at the intersection of digital innovation and institutional wealth expertise.
+                </p>
+                <p>
+                  At the core of our platform is a mission to make high-yield investment portfolios, borderless multi-currency accounts, and encrypted digital asset custody accessible to clients worldwide.
+                </p>
+
+                {readMore && (
+                  <div className="space-y-4 pt-2 border-t border-slate-100">
+                    <p>
+                      <strong className="text-slate-800">Personal Loans & Credit Facilities:</strong> Flexible personal and crypto-backed credit lines up to $500,000 with repayment periods up to 180 days at a flat 5% rate.
+                    </p>
+                    <p>
+                      <strong className="text-slate-800">Payment Ecosystem:</strong> Seamless funding and payouts across Bank Wire, Prestige P2P, PayPal, Cash App, Bitcoin, Ethereum, USDT, and Solana with military-grade AES-256 encryption.
+                    </p>
+                    <p>
+                      <strong className="text-slate-800">Security & Compliance:</strong> Multi-factor authentication, 6-digit PIN authorization, KYC Tier 3 verification, and segregated institutional custody.
+                    </p>
+                  </div>
+                )}
+
+                <button
+                  onClick={() => setReadMore((v) => !v)}
+                  className="inline-flex items-center gap-1 text-blue-600 font-semibold hover:underline text-sm"
+                >
+                  {readMore ? 'Show Less' : 'Read More'}
+                </button>
+              </div>
             </div>
-            <div className="p-6 space-y-4 text-slate-600 text-sm md:text-base leading-relaxed">
-              <p>
-                Prestige Global Finance is a premier, high-technology financial institution operating across Canada, the United Kingdom, Australia, and Singapore. We are built at the intersection of digital innovation and institutional wealth expertise.
-              </p>
-              <p>
-                At the core of our platform is a mission to make high-yield investment portfolios, borderless multi-currency accounts, and encrypted digital asset custody accessible to clients worldwide.
-              </p>
+          </ScrollReveal>
 
-              {readMore && (
-                <div className="space-y-4 pt-2 border-t border-slate-100">
-                  <p>
-                    <strong className="text-slate-800">Personal Loans & Credit Facilities:</strong> Flexible personal and crypto-backed credit lines up to $500,000 with repayment periods up to 180 days at a flat 5% rate.
-                  </p>
-                  <p>
-                    <strong className="text-slate-800">Payment Ecosystem:</strong> Seamless funding and payouts across Bank Wire, Prestige P2P, PayPal, Cash App, Bitcoin, Ethereum, USDT, and Solana with military-grade AES-256 encryption.
-                  </p>
-                  <p>
-                    <strong className="text-slate-800">Security & Compliance:</strong> Multi-factor authentication, 6-digit PIN authorization, KYC Tier 3 verification, and segregated institutional custody.
-                  </p>
-                </div>
-              )}
-
-              <button
-                onClick={() => setReadMore((v) => !v)}
-                className="inline-flex items-center gap-1 text-blue-600 font-semibold hover:underline text-sm"
-              >
-                {readMore ? 'Show Less' : 'Read More'}
-              </button>
-            </div>
-          </div>
-
-          {/* Interactive Accordions including 3D Card */}
+          {/* Interactive Accordions including Animated Floating & Click-to-Flip 3D Card */}
           <div className="mt-5 space-y-3">
             {[
               {
                 title: 'PRESTIGE GLOBAL FINANCE CARD',
                 content: (
                   <div className="p-6 bg-white border border-t-0 border-slate-200 rounded-b-xl">
-                    <div className="flex flex-col items-center mb-5">
-                      <div className="w-[320px] h-[200px] sm:w-[380px] sm:h-[235px] cursor-pointer group [perspective:1000px]">
-                        <div className="relative w-full h-full transition-transform duration-700 [transform-style:preserve-3d] group-hover:[transform:rotateY(180deg)] shadow-xl rounded-2xl">
-                          <div className="absolute inset-0 [backface-visibility:hidden] bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 rounded-2xl p-6 text-white flex flex-col justify-between border border-slate-700/60">
-                            <div className="flex justify-between items-start">
-                              <BrandLogo light showWordmark />
-                              <PaymentBrandMark brand="mastercard" className="h-8" />
-                            </div>
-                            <div className="text-lg sm:text-xl tracking-[0.2em] font-mono font-semibold">
-                              **** **** 4785 4578
-                            </div>
-                            <div className="flex justify-between items-end text-xs uppercase font-mono">
-                              <div>
-                                <div className="text-[10px] opacity-75">Card Holder</div>
-                                <div className="font-semibold text-sm">Arthur Hawthorne</div>
+                    <div className="flex flex-col items-center mb-5 py-2">
+                      <div className="w-full max-w-[360px] animate-card-float">
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          aria-label={landingCardFlipped ? 'Flip ATM card to front' : 'Flip ATM card to back'}
+                          onClick={() => setLandingCardFlipped((f) => !f)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setLandingCardFlipped((f) => !f);
+                            }
+                          }}
+                          className="w-full h-[212px] sm:h-[228px] cursor-pointer select-none focus:outline-none"
+                          style={{ perspective: '1200px' }}
+                        >
+                          <div
+                            className="relative w-full h-full"
+                            style={{
+                              transformStyle: 'preserve-3d',
+                              transition: 'transform 700ms cubic-bezier(0.22, 1, 0.36, 1)',
+                              transform: landingCardFlipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
+                            }}
+                          >
+                            {/* Front Face */}
+                            <div
+                              className="absolute inset-0 rounded-[22px]"
+                              style={{
+                                backfaceVisibility: 'hidden',
+                                WebkitBackfaceVisibility: 'hidden',
+                                transform: 'rotateY(0deg) translateZ(1px)',
+                                zIndex: landingCardFlipped ? 0 : 2,
+                                pointerEvents: landingCardFlipped ? 'none' : 'auto',
+                                opacity: landingCardFlipped ? 0 : 1,
+                                transition: 'opacity 80ms ease 190ms',
+                              }}
+                            >
+                              <div className="relative w-full h-full rounded-[22px] p-5 sm:p-6 text-white flex flex-col justify-between border border-white/15 bg-gradient-to-br from-[#1C3D8F] via-[#102359] to-[#070E24] shadow-[0_22px_46px_-14px_rgba(9,18,46,0.55)] overflow-hidden">
+                                <SapphireWavePattern className="opacity-55" />
+                                <div
+                                  aria-hidden="true"
+                                  className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.06] to-white/[0.12]"
+                                />
+                                <div className="relative z-10 flex justify-between items-start gap-2">
+                                  <div>
+                                    <p className="text-[10px] uppercase tracking-[0.2em] text-blue-200/90 font-semibold">
+                                      Prestige Global Finance
+                                    </p>
+                                    <p className="text-[11px] text-white/80 font-medium">Private Institutional Debit</p>
+                                  </div>
+                                  <PaymentBrandMark brand="mastercard" className="h-7 sm:h-8 shrink-0" />
+                                </div>
+                                <div className="relative z-10 flex items-center justify-between">
+                                  <div className="flex items-center gap-2.5">
+                                    <RealisticEmvChip platinum />
+                                    <ContactlessWaves className="text-white/75" />
+                                  </div>
+                                  <span className="text-[10px] font-mono tracking-widest text-blue-200/75 uppercase">
+                                    WORLD ELITE
+                                  </span>
+                                </div>
+                                <div className="relative z-10 space-y-2">
+                                  <div className="text-base sm:text-xl tracking-[0.16em] sm:tracking-[0.2em] font-mono font-semibold">
+                                    •••• •••• 4785 4578
+                                  </div>
+                                  <div className="flex justify-between items-end text-xs uppercase">
+                                    <div>
+                                      <div className="text-[9px] text-slate-300/80 tracking-widest">Card Holder</div>
+                                      <div className="font-semibold text-xs sm:text-sm tracking-wider">Arthur Hawthorne</div>
+                                    </div>
+                                    <div className="text-right">
+                                      <div className="text-[9px] text-slate-300/80 tracking-widest">Expires</div>
+                                      <div className="font-semibold font-mono text-xs sm:text-sm">08/29</div>
+                                    </div>
+                                  </div>
+                                </div>
                               </div>
-                              <div>
-                                <div className="text-[10px] opacity-75">Expires</div>
-                                <div className="font-semibold text-sm">08/29</div>
-                              </div>
                             </div>
-                          </div>
-                          <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950 rounded-2xl overflow-hidden flex flex-col justify-between border border-slate-700/60">
-                            <div className="w-full h-11 bg-slate-900 mt-6" />
-                            <div className="px-6">
-                              <div className="w-full h-10 bg-white/90 flex items-center justify-end px-4 text-slate-900 font-mono text-base font-bold rounded">
-                                CVV 457
+
+                            {/* Back Face */}
+                            <div
+                              className="absolute inset-0 rounded-[22px]"
+                              style={{
+                                backfaceVisibility: 'hidden',
+                                WebkitBackfaceVisibility: 'hidden',
+                                transform: 'rotateY(180deg) translateZ(1px)',
+                                zIndex: landingCardFlipped ? 2 : 0,
+                                pointerEvents: landingCardFlipped ? 'auto' : 'none',
+                                opacity: landingCardFlipped ? 1 : 0,
+                                transition: 'opacity 80ms ease 190ms',
+                              }}
+                            >
+                              <div className="relative w-full h-full rounded-[22px] bg-gradient-to-br from-[#17223B] via-[#0D1528] to-[#060B18] border border-white/15 text-white shadow-[0_22px_46px_-14px_rgba(9,18,46,0.55)] overflow-hidden flex flex-col justify-between py-5">
+                                <div className="w-full h-10 bg-gradient-to-r from-[#04070E] via-[#1C2433] to-[#04070E] border-y border-white/10" />
+                                <div className="px-5 space-y-2.5">
+                                  <div className="flex items-center gap-2.5">
+                                    <div className="flex-1 bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100 text-slate-900 rounded-lg px-3 py-2 flex items-center justify-between shadow-inner">
+                                      <span className="text-[9px] uppercase tracking-wider font-semibold text-slate-500 italic">
+                                        Authorized Signature
+                                      </span>
+                                      <div className="flex items-center gap-1.5 pl-2.5 border-l border-slate-300">
+                                        <span className="text-[9px] uppercase text-slate-500 font-semibold">CVV</span>
+                                        <span className="font-mono font-bold text-sm text-slate-900">457</span>
+                                      </div>
+                                    </div>
+                                    <div className="w-10 h-8 rounded-md bg-gradient-to-br from-cyan-300/40 via-indigo-400/40 to-emerald-300/40 border border-white/30 flex items-center justify-center shrink-0">
+                                      <ShieldCheck size={15} className="text-white/90" />
+                                    </div>
+                                  </div>
+                                  <p className="text-[10px] text-slate-300/80 leading-relaxed">
+                                    Issued by Prestige Global Finance N.A. Multi-currency institutional settlement card.
+                                  </p>
+                                </div>
+                                <div className="px-5 flex justify-between items-center text-[10px] font-mono text-blue-200/75">
+                                  <span>CLICK TO FLIP FRONT</span>
+                                  <PaymentBrandMark brand="mastercard" className="h-6" />
+                                </div>
                               </div>
-                            </div>
-                            <div className="px-6 pb-5 flex justify-between items-center">
-                              <BrandLogo light />
-                              <PaymentBrandMark brand="mastercard" className="h-7" />
                             </div>
                           </div>
                         </div>
                       </div>
                     </div>
                     <p className="text-slate-600 text-sm leading-relaxed text-center max-w-xl mx-auto">
-                      Spend directly from your Prestige multi-currency or crypto credit balance anywhere Mastercard is accepted—hover card to flip and inspect security details.
+                      Spend directly from your Prestige multi-currency or crypto credit balance anywhere Mastercard is accepted—click the card to flip and inspect security details.
                     </p>
                   </div>
                 ),
@@ -564,12 +741,12 @@ export default function LandingPage() {
                 <div key={item.title}>
                   <button
                     onClick={() => toggleAccordion(idx)}
-                    className={`w-full bg-gradient-to-r from-slate-700 to-slate-800 px-6 py-4 flex items-center justify-between text-white text-left transition-all ${
+                    className={`w-full bg-gradient-to-r from-slate-700 to-slate-800 px-6 py-4 flex items-center justify-between gap-3 text-white text-left transition-all ${
                       isOpen ? 'rounded-t-xl' : 'rounded-xl'
                     }`}
                   >
                     <span className="font-bold tracking-wide text-sm sm:text-base">{item.title}</span>
-                    <ChevronDown className={`w-5 h-5 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDown className={`w-5 h-5 shrink-0 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
                   </button>
                   {isOpen && item.content}
                 </div>
@@ -582,34 +759,37 @@ export default function LandingPage() {
       {/* Invest and Trade Services */}
       <section id="services" className="py-16 bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-center text-slate-900 mb-10">
-            Wealth &amp; Trading Services
-          </h2>
+          <ScrollReveal>
+            <h2 className="text-3xl font-bold text-center text-slate-900 mb-10">
+              Wealth &amp; Trading Services
+            </h2>
+          </ScrollReveal>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {SERVICE_CARDS.map((card) => {
+            {SERVICE_CARDS.map((card, idx) => {
               const Icon = card.icon;
               return (
-                <div
-                  key={card.title}
-                  className="group bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl transition-all duration-300 overflow-hidden"
-                >
-                  <div className="relative h-52 overflow-hidden bg-slate-900">
-                    <img
-                      src={card.image}
-                      alt={card.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                    <div className={`absolute bottom-4 right-4 w-11 h-11 bg-gradient-to-br ${card.color} rounded-xl flex items-center justify-center shadow-lg`}>
-                      <Icon className="w-5 h-5 text-white" />
+                <ScrollReveal key={card.title} delay={idx * 90} className="h-full">
+                  <div
+                    className="group bg-white rounded-2xl border border-slate-200 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all duration-300 overflow-hidden h-full flex flex-col"
+                  >
+                    <div className="relative h-52 overflow-hidden bg-slate-900 shrink-0">
+                      <img
+                        src={card.image}
+                        alt={card.title}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
+                      <div className={`absolute bottom-4 right-4 w-11 h-11 bg-gradient-to-br ${card.color} rounded-xl flex items-center justify-center shadow-lg`}>
+                        <Icon className="w-5 h-5 text-white" />
+                      </div>
+                    </div>
+                    <div className="p-5 flex-1">
+                      <h3 className="font-bold text-lg text-slate-800 mb-2">{card.title}</h3>
+                      <p className="text-slate-500 text-sm leading-relaxed">{card.desc}</p>
                     </div>
                   </div>
-                  <div className="p-5">
-                    <h3 className="font-bold text-lg text-slate-800 mb-2">{card.title}</h3>
-                    <p className="text-slate-500 text-sm leading-relaxed">{card.desc}</p>
-                  </div>
-                </div>
+                </ScrollReveal>
               );
             })}
           </div>
@@ -619,101 +799,109 @@ export default function LandingPage() {
       {/* Investment Offers */}
       <section id="plans" className="py-16 bg-slate-50">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <p className="text-center text-slate-400 text-xs font-semibold tracking-widest uppercase mb-2">Portfolio Tiers</p>
-          <h2 className="text-3xl font-bold text-center mb-10 text-slate-900">
-            Structured Investment Plans
-          </h2>
+          <ScrollReveal>
+            <p className="text-center text-slate-400 text-xs font-semibold tracking-widest uppercase mb-2">Portfolio Tiers</p>
+            <h2 className="text-3xl font-bold text-center mb-10 text-slate-900">
+              Structured Investment Plans
+            </h2>
+          </ScrollReveal>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {OFFER_PLANS.map((plan) => (
-              <div
-                key={plan.name}
-                className={`relative bg-white rounded-2xl border-2 ${
-                  plan.featured ? 'border-blue-600 shadow-xl shadow-blue-600/10' : 'border-slate-200 shadow-sm'
-                } p-6 flex flex-col justify-between`}
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{plan.name}</span>
-                    {plan.featured && (
-                      <span className="text-[11px] font-bold text-blue-600">Popular</span>
-                    )}
-                  </div>
-                  <div className="text-center pt-2">
-                    <div className="text-5xl font-extrabold font-mono text-slate-900 mb-1">
-                      {plan.rate}
-                      <span className="text-lg align-top">%</span>
-                    </div>
-                    <p className="text-slate-500 text-sm font-medium mb-6">{plan.period}</p>
-                    <div className="space-y-2.5 text-sm text-slate-600">
-                      <div className="flex justify-between border-b border-slate-100 pb-2">
-                        <span>Min:</span>
-                        <span className="font-semibold font-mono">{plan.min}</span>
-                      </div>
-                      <div className="flex justify-between border-b border-slate-100 pb-2">
-                        <span>Max:</span>
-                        <span className="font-semibold font-mono">{plan.max}</span>
-                      </div>
-                      <div className="flex justify-between border-b border-slate-100 pb-2">
-                        <span>Period:</span>
-                        <span className="font-semibold">{plan.duration}</span>
-                      </div>
-                      <div className="flex justify-between pb-1">
-                        <span>Withdrawal:</span>
-                        <span className="font-semibold text-emerald-600">{plan.withdrawal}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <Link
-                  to="/register"
-                  className={`block w-full mt-6 py-3 rounded-xl font-bold text-sm text-center transition-all ${
-                    plan.featured ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-slate-900 text-white hover:bg-slate-800'
-                  }`}
+            {OFFER_PLANS.map((plan, idx) => (
+              <ScrollReveal key={plan.name} delay={idx * 80} className="h-full">
+                <div
+                  className={`relative h-full bg-white rounded-2xl border-2 transition-all duration-300 hover:-translate-y-1 ${
+                    plan.featured ? 'border-blue-600 shadow-xl shadow-blue-600/10' : 'border-slate-200 shadow-sm hover:shadow-lg'
+                  } p-6 flex flex-col justify-between`}
                 >
-                  Invest Now
-                </Link>
-              </div>
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <span className="text-xs font-bold uppercase tracking-wider text-slate-500">{plan.name}</span>
+                      {plan.featured && (
+                        <span className="text-[11px] font-bold text-blue-600">Popular</span>
+                      )}
+                    </div>
+                    <div className="text-center pt-2">
+                      <div className="text-5xl font-extrabold font-mono text-slate-900 mb-1">
+                        {plan.rate}
+                        <span className="text-lg align-top">%</span>
+                      </div>
+                      <p className="text-slate-500 text-sm font-medium mb-6">{plan.period}</p>
+                      <div className="space-y-2.5 text-sm text-slate-600">
+                        <div className="flex justify-between border-b border-slate-100 pb-2">
+                          <span>Min:</span>
+                          <span className="font-semibold font-mono">{plan.min}</span>
+                        </div>
+                        <div className="flex justify-between border-b border-slate-100 pb-2">
+                          <span>Max:</span>
+                          <span className="font-semibold font-mono">{plan.max}</span>
+                        </div>
+                        <div className="flex justify-between border-b border-slate-100 pb-2">
+                          <span>Period:</span>
+                          <span className="font-semibold">{plan.duration}</span>
+                        </div>
+                        <div className="flex justify-between items-center gap-2 pb-1">
+                          <span>Withdrawal:</span>
+                          <span className="font-semibold text-emerald-600 text-right">{plan.withdrawal}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <Link
+                    to="/register"
+                    className={`block w-full mt-6 py-3 rounded-xl font-bold text-sm text-center transition-all ${
+                      plan.featured ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-slate-900 text-white hover:bg-slate-800'
+                    }`}
+                  >
+                    Invest Now
+                  </Link>
+                </div>
+              </ScrollReveal>
             ))}
           </div>
 
-          <div className="text-center mt-10">
-            <Link
-              to="/calculate-profit"
-              className="inline-flex items-center gap-2 px-8 py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold transition-all shadow-sm"
-            >
-              <Percent className="w-5 h-5" />
-              <span>Calculate Your Profit</span>
-            </Link>
-          </div>
+          <ScrollReveal delay={160}>
+            <div className="text-center mt-10">
+              <Link
+                to="/calculate-profit"
+                className="inline-flex items-center gap-2 px-8 py-3.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl font-semibold transition-all shadow-sm"
+              >
+                <Percent className="w-5 h-5" />
+                <span>Calculate Your Profit</span>
+              </Link>
+            </div>
+          </ScrollReveal>
         </div>
       </section>
 
       {/* Institutional Standards */}
       <section className="py-16 bg-slate-100">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-center text-slate-900 mb-3">
-            Institutional Standards
-          </h2>
-          <p className="text-center text-slate-600 max-w-2xl mx-auto mb-12 text-sm">
-            At Prestige Global Finance, we engineer institutional-grade custody, cross-border liquidity, and transparent reporting.
-          </p>
+          <ScrollReveal>
+            <h2 className="text-3xl font-bold text-center text-slate-900 mb-3">
+              Institutional Standards
+            </h2>
+            <p className="text-center text-slate-600 max-w-2xl mx-auto mb-12 text-sm">
+              At Prestige Global Finance, we engineer institutional-grade custody, cross-border liquidity, and transparent reporting.
+            </p>
+          </ScrollReveal>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {WHY_CHOOSE_ITEMS.map((item) => {
+            {WHY_CHOOSE_ITEMS.map((item, idx) => {
               const Icon = item.icon;
               return (
-                <div
-                  key={item.title}
-                  className={`rounded-2xl p-6 border ${
-                    item.dark ? 'bg-slate-900 text-white border-slate-800' : 'bg-white text-slate-800 border-slate-200'
-                  }`}
-                >
-                  <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-4 ${item.dark ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-900'}`}>
-                    <Icon className="w-5 h-5" />
+                <ScrollReveal key={item.title} delay={idx * 80} className="h-full">
+                  <div
+                    className={`rounded-2xl p-6 border h-full flex flex-col transition-transform duration-300 hover:-translate-y-0.5 ${
+                      item.dark ? 'bg-slate-900 text-white border-slate-800' : 'bg-white text-slate-800 border-slate-200'
+                    }`}
+                  >
+                    <div className={`w-11 h-11 rounded-xl flex items-center justify-center mb-4 ${item.dark ? 'bg-blue-600 text-white' : 'bg-slate-100 text-slate-900'}`}>
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <h3 className="font-bold text-lg mb-2">{item.title}</h3>
+                    <p className={`text-sm leading-relaxed ${item.dark ? 'text-slate-300' : 'text-slate-600'}`}>{item.desc}</p>
                   </div>
-                  <h3 className="font-bold text-lg mb-2">{item.title}</h3>
-                  <p className={`text-sm leading-relaxed ${item.dark ? 'text-slate-300' : 'text-slate-600'}`}>{item.desc}</p>
-                </div>
+                </ScrollReveal>
               );
             })}
           </div>
@@ -723,11 +911,13 @@ export default function LandingPage() {
       {/* Platform Stats */}
       <section className="py-14 bg-slate-900 text-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-6 text-center">
-          {PLATFORM_STATS.map((st) => (
-            <div key={st.label} className="p-3">
-              <div className="text-2xl sm:text-3xl font-extrabold font-mono text-blue-400">{st.value}</div>
-              <div className="text-xs text-slate-300 mt-1">{st.label}</div>
-            </div>
+          {PLATFORM_STATS.map((st, idx) => (
+            <ScrollReveal key={st.label} delay={idx * 60}>
+              <div className="p-3">
+                <div className="text-2xl sm:text-3xl font-extrabold font-mono text-blue-400">{st.value}</div>
+                <div className="text-xs text-slate-300 mt-1">{st.label}</div>
+              </div>
+            </ScrollReveal>
           ))}
         </div>
       </section>
@@ -735,73 +925,81 @@ export default function LandingPage() {
       {/* Reviews Section */}
       <section id="reviews" className="py-16 bg-white">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-center text-slate-900 mb-10">
-            Client Perspectives
-          </h2>
+          <ScrollReveal>
+            <h2 className="text-3xl font-bold text-center text-slate-900 mb-10">
+              Client Perspectives
+            </h2>
+          </ScrollReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {HOME_REVIEWS.map((rev) => (
-              <div key={rev.name} className="bg-slate-50 rounded-2xl p-6 border border-slate-200 flex flex-col justify-between">
-                <div>
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-slate-800 text-white font-bold flex items-center justify-center shrink-0">
-                        {rev.name[0]}
+            {HOME_REVIEWS.map((rev, idx) => (
+              <ScrollReveal key={rev.name} delay={idx * 70} className="h-full">
+                <div className="bg-slate-50 rounded-2xl p-6 border border-slate-200 flex flex-col justify-between h-full transition-all duration-300 hover:-translate-y-0.5 hover:shadow-md">
+                  <div>
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center gap-3">
+                        <UserAvatar name={rev.name} size={40} />
+                        <div>
+                          <p className="font-bold text-sm text-slate-900">{rev.name}</p>
+                          <p className="text-xs text-slate-500">{rev.country}</p>
+                        </div>
                       </div>
-                      <div>
-                        <p className="font-bold text-sm text-slate-900">{rev.name}</p>
-                        <p className="text-xs text-slate-500">{rev.country}</p>
+                      <div className="flex gap-0.5 shrink-0">
+                        {Array.from({ length: 5 }).map((_, i) => (
+                          <Star
+                            key={i}
+                            className={`w-3.5 h-3.5 ${i < rev.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-300'}`}
+                          />
+                        ))}
                       </div>
                     </div>
-                    <div className="flex gap-0.5 shrink-0">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star
-                          key={i}
-                          className={`w-3.5 h-3.5 ${i < rev.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-300'}`}
-                        />
-                      ))}
-                    </div>
+                    <p className="text-sm text-slate-600 leading-relaxed">{rev.text}</p>
                   </div>
-                  <p className="text-sm text-slate-600 leading-relaxed">{rev.text}</p>
+                  <p className="text-[11px] font-mono text-slate-400 mt-4 text-right">{rev.date}</p>
                 </div>
-                <p className="text-[11px] font-mono text-slate-400 mt-4 text-right">{rev.date}</p>
-              </div>
+              </ScrollReveal>
             ))}
           </div>
 
-          <div className="text-center mt-10">
-            <Link
-              to="/reviews"
-              className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-slate-900 text-white font-semibold text-sm hover:bg-slate-800 transition-colors"
-            >
-              <span>View All Client Reviews</span>
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
+          <ScrollReveal delay={120}>
+            <div className="text-center mt-10">
+              <Link
+                to="/reviews"
+                className="inline-flex items-center gap-2 px-7 py-3 rounded-xl bg-slate-900 text-white font-semibold text-sm hover:bg-slate-800 transition-colors"
+              >
+                <span>View All Client Reviews</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+          </ScrollReveal>
         </div>
       </section>
 
       {/* FAQ Section */}
       <section id="faq" className="py-16 bg-slate-50">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl font-bold text-center text-slate-900 mb-10">
-            Frequently Asked Questions
-          </h2>
+          <ScrollReveal>
+            <h2 className="text-3xl font-bold text-center text-slate-900 mb-10">
+              Frequently Asked Questions
+            </h2>
+          </ScrollReveal>
 
           <div className="space-y-3">
             {FAQ_ITEMS.map((item, idx) => {
               const open = openFaq.includes(idx);
               return (
-                <div key={item.q} className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
-                  <button
-                    onClick={() => toggleFaq(idx)}
-                    className="w-full px-5 py-4 flex items-center justify-between text-left font-semibold text-slate-800 hover:bg-slate-50"
-                  >
-                    <span>{item.q}</span>
-                    <ChevronDown className={`w-4 h-4 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
-                  </button>
-                  {open && <div className="px-5 pb-4 text-sm text-slate-600 leading-relaxed">{item.a}</div>}
-                </div>
+                <ScrollReveal key={item.q} delay={idx * 55}>
+                  <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden">
+                    <button
+                      onClick={() => toggleFaq(idx)}
+                      className="w-full px-5 py-4 flex items-center justify-between gap-3 text-left font-semibold text-slate-800 hover:bg-slate-50"
+                    >
+                      <span>{item.q}</span>
+                      <ChevronDown className={`w-4 h-4 shrink-0 text-slate-500 transition-transform ${open ? 'rotate-180' : ''}`} />
+                    </button>
+                    {open && <div className="px-5 pb-4 text-sm text-slate-600 leading-relaxed">{item.a}</div>}
+                  </div>
+                </ScrollReveal>
               );
             })}
           </div>
@@ -810,20 +1008,22 @@ export default function LandingPage() {
 
       {/* Ecosystem & Partners */}
       <section className="py-12 bg-white border-t border-slate-100">
-        <div className="max-w-5xl mx-auto px-4 text-center">
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-6">
-            Integrated Payment & Exchange Ecosystem
-          </p>
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <PaymentBrandMark brand="mastercard" className="h-7" />
-            <PaymentBrandMark brand="paypal" />
-            <PaymentBrandMark brand="cashapp" />
-            <PaymentBrandMark brand="coinbase" />
-            <PaymentBrandMark brand="binance" />
-            <PaymentBrandMark brand="metamask" />
-            <PaymentBrandMark brand="robinhood" />
+        <ScrollReveal>
+          <div className="max-w-5xl mx-auto px-4 text-center">
+            <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 mb-6">
+              Integrated Payment & Exchange Ecosystem
+            </p>
+            <div className="flex flex-wrap items-center justify-center gap-4">
+              <PaymentBrandMark brand="mastercard" className="h-7" />
+              <PaymentBrandMark brand="paypal" />
+              <PaymentBrandMark brand="cashapp" />
+              <PaymentBrandMark brand="coinbase" />
+              <PaymentBrandMark brand="binance" />
+              <PaymentBrandMark brand="metamask" />
+              <PaymentBrandMark brand="robinhood" />
+            </div>
           </div>
-        </div>
+        </ScrollReveal>
       </section>
 
       {/* Footer */}
@@ -851,6 +1051,7 @@ export default function LandingPage() {
             <Link to="/register" className="block hover:text-white">Open Account</Link>
             <Link to="/calculate-profit" className="block hover:text-white">Profit Calculator</Link>
             <Link to="/reviews" className="block hover:text-white">Investor Reviews</Link>
+            <Link to="/support" className="block hover:text-white">Customer Support</Link>
           </div>
 
           <div>
@@ -871,12 +1072,12 @@ export default function LandingPage() {
                 value={newsletterEmail}
                 onChange={(e) => setNewsletterEmail(e.target.value)}
                 placeholder="Email address"
-                className="flex-1 px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500"
+                className="flex-1 min-w-0 w-full px-3 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-blue-500"
                 required
               />
               <button
                 type="submit"
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg"
+                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-lg shrink-0"
               >
                 Join
               </button>

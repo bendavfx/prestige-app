@@ -2,16 +2,25 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @layer base {
+  html,
   body {
-    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+  }
+
+  body {
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   }
 
   h1, h2, h3, h4, .font-display {
-    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: inherit;
   }
 
-  .font-mono, .tabular-nums {
-    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  .font-mono {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tabular-nums {
     font-variant-numeric: tabular-nums;
   }
 }
@@ -27,6 +36,128 @@
 
 .animate-ken-burns {
   animation: ken-burns 6s ease-out forwards;
+}
+
+@keyframes card-float {
+  0%, 100% {
+    transform: translateY(0px) rotateX(1.5deg) rotateY(-2deg);
+  }
+  50% {
+    transform: translateY(-8px) rotateX(-1.5deg) rotateY(2deg);
+  }
+}
+
+.animate-card-float {
+  animation: card-float 5.2s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+
+.animate-card-float:hover {
+  animation-play-state: paused;
+}
+
+@keyframes caret-blink {
+  0%, 49% {
+    opacity: 1;
+  }
+  50%, 100% {
+    opacity: 0;
+  }
+}
+
+.animate-caret-blink {
+  animation: caret-blink 0.9s step-end infinite;
+}
+
+@keyframes scan-beam {
+  0% {
+    transform: translateY(-28px);
+    opacity: 0.25;
+  }
+  50% {
+    transform: translateY(28px);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-28px);
+    opacity: 0.25;
+  }
+}
+
+.animate-scan-beam {
+  animation: scan-beam 1.4s ease-in-out infinite;
+}
+
+@keyframes auth-fade-up {
+  0% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-auth-enter {
+  animation: auth-fade-up 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes auth-step-in {
+  0% {
+    opacity: 0;
+    transform: translateX(18px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-auth-step {
+  animation: auth-step-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes float-slow {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-7px);
+  }
+}
+
+.animate-float-slow {
+  animation: float-slow 5.6s ease-in-out infinite;
+}
+
+@keyframes auth-shake {
+  0%, 100% {
+    transform: translateX(0);
+  }
+  20%, 60% {
+    transform: translateX(-5px);
+  }
+  40%, 80% {
+    transform: translateX(5px);
+  }
+}
+
+.animate-auth-shake {
+  animation: auth-shake 0.36s ease-in-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-card-float,
+  .animate-ken-burns,
+  .animate-caret-blink,
+  .animate-scan-beam,
+  .animate-auth-enter,
+  .animate-auth-step,
+  .animate-float-slow,
+  .animate-auth-shake {
+    animation: none !important;
+  }
 }
 
 @keyframes ticker-scroll {

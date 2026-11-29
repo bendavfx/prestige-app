@@ -1,6 +1,13 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { api } from '../services/api';
-import { Balance, NotificationItem, Transaction, User } from '../types';
+import {
+  Balance,
+  ChatMessage,
+  NotificationItem,
+  Transaction,
+  User,
+  WithdrawalRequestItem,
+} from '../types';
 
 export interface TransferDetails {
   type: string;
@@ -49,9 +56,40 @@ interface AppContextValue {
   setShowTransactionModal: React.Dispatch<React.SetStateAction<boolean>>;
   viewTransactionDetails: (tx: Transaction) => void;
   loading: boolean;
+  // Real-time WebSocket Support & Withdrawal Desk
+  wsConnected: boolean;
+  chatMessages: ChatMessage[];
+  adminChats: ChatMessage[];
+  withdrawalRequests: WithdrawalRequestItem[];
+  adminWithdrawals: WithdrawalRequestItem[];
+  unreadSupportCount: number;
+  clearUnreadSupport: () => void;
+  refreshSupportData: () => Promise<void>;
+  sendRealtimeChat: (message: string) => Promise<ChatMessage>;
+  sendAdminRealtimeReply: (userId: string, message: string) => Promise<ChatMessage>;
+  upsertWithdrawalRequest: (reqItem: WithdrawalRequestItem, chatMsg?: ChatMessage) => void;
+  adminTyping: boolean;
+  typingUsers: Record<string, { userName: string; isTyping: boolean }>;
+  sendTypingStatus: (isTyping: boolean, targetUserId?: string) => void;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
+
+function dedupeAppendChat(list: ChatMessage[], msg: ChatMessage): ChatMessage[] {
+  if (list.some((m) => m.id === msg.id)) return list;
+  return [...list, msg];
+}
+
+function dedupeUpsertWithdrawal(
+  list: WithdrawalRequestItem[],
+  item: WithdrawalRequestItem
+): WithdrawalRequestItem[] {
+  const exists = list.some((w) => w.id === item.id);
+  if (exists) {
+    return list.map((w) => (w.id === item.id ? item : w));
+  }
+  return [item, ...list];
+}
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
@@ -75,6 +113,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [selectedTransaction, setSelectedTransaction] = useState<Transaction | null>(null);
   const [showTransactionModal, setShowTransactionModal] = useState(false);
 
+  // Real-time WebSocket state
+  const [wsConnected, setWsConnected] = useState(false);
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [adminChats, setAdminChats] = useState<ChatMessage[]>([]);
+  const [withdrawalRequests, setWithdrawalRequests] = useState<WithdrawalRequestItem[]>([]);
+  const [adminWithdrawals, setAdminWithdrawals] = useState<WithdrawalRequestItem[]>([]);
+  const [unreadSupportCount, setUnreadSupportCount] = useState(0);
+  const [adminTyping, setAdminTyping] = useState(false);
+  const [typingUsers, setTypingUsers] = useState<Record<string, { userName: string; isTyping: boolean }>>({});
+  const wsRef = useRef<WebSocket | null>(null);
+  const userRef = useRef<User | null>(null);
+  const adminTypingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const userTypingTimersRef = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
+
   const viewTransactionDetails = useCallback((tx: Transaction) => {
     setSelectedTransaction(tx);
     setShowTransactionModal(true);
@@ -89,6 +145,241 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       console.warn('Rates fetch failed:', err);
     }
   }, []);
+
+  const refreshBalances = useCallback(async () => {
+    try {
+      const bals = await api.getBalances();
+      setBalances(bals);
+      return bals;
+    } catch {
+      return [];
+    }
+  }, []);
+
+  const addNotification = useCallback((item: Partial<NotificationItem>) => {
+    const next: NotificationItem = {
+      id: `notif-${Date.now()}`,
+      type: item.type || 'info',
+      title: item.title || 'Update',
+      message: item.message || '',
+      coin: item.coin,
+      status: item.status,
+      read: false,
+      timestamp: new Date().toISOString(),
+    };
+    setNotifications((prev) => {
+      const list = [next, ...prev];
+      localStorage.setItem('pgf_notifications', JSON.stringify(list));
+      return list;
+    });
+  }, []);
+
+  const refreshSupportData = useCallback(async () => {
+    const current = userRef.current;
+    if (!current) return;
+    try {
+      const [chats, withdrawals] = await Promise.all([
+        api.getChatHistory().catch(() => []),
+        api.getWithdrawalRequests().catch(() => []),
+      ]);
+      setChatMessages(chats);
+      setWithdrawalRequests(withdrawals);
+      if (current.isAdmin) {
+        const [aChats, aWithdrawals] = await Promise.all([
+          api.getAdminChats().catch(() => []),
+          api.getAdminWithdrawalRequests().catch(() => []),
+        ]);
+        setAdminChats(aChats);
+        setAdminWithdrawals(aWithdrawals);
+      }
+    } catch {
+      // ignore transient errors
+    }
+  }, []);
+
+  // Real-time WebSocket subscription bound to active authenticated user
+  useEffect(() => {
+    if (!user) {
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
+      setWsConnected(false);
+      setChatMessages([]);
+      setAdminChats([]);
+      setWithdrawalRequests([]);
+      setAdminWithdrawals([]);
+      setUnreadSupportCount(0);
+      setAdminTyping(false);
+      setTypingUsers({});
+      return;
+    }
+
+    let disposed = false;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let attempt = 0;
+
+    const connect = () => {
+      if (disposed) return;
+      const token = localStorage.getItem('token');
+      if (!token) return;
+
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const url = `${protocol}//${window.location.host}/ws?token=${encodeURIComponent(token)}`;
+      const ws = new WebSocket(url);
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        if (disposed) {
+          ws.close();
+          return;
+        }
+        attempt = 0;
+        setWsConnected(true);
+        refreshSupportData();
+      };
+
+      ws.onmessage = (event) => {
+        try {
+          const msg = JSON.parse(String(event.data || '{}'));
+          if (msg.type === 'chat:message' && msg.payload) {
+            const incoming = msg.payload as ChatMessage;
+            const current = userRef.current;
+            if (current && incoming.userId === current.id) {
+              setChatMessages((prev) => dedupeAppendChat(prev, incoming));
+              if (incoming.sender === 'admin') {
+                setAdminTyping(false);
+                if (window.location.pathname !== '/support') {
+                  setUnreadSupportCount((c) => c + 1);
+                }
+              }
+            }
+            if (current?.isAdmin) {
+              setAdminChats((prev) => dedupeAppendChat(prev, incoming));
+              if (incoming.sender === 'user') {
+                setTypingUsers((prev) => {
+                  const next = { ...prev };
+                  delete next[incoming.userId];
+                  return next;
+                });
+              }
+            }
+          } else if (msg.type === 'chat:typing' && msg.payload) {
+            const payload = msg.payload as {
+              userId: string;
+              userName: string;
+              sender: 'user' | 'admin';
+              isTyping: boolean;
+            };
+            const current = userRef.current;
+            if (payload.sender === 'admin' && current && payload.userId === current.id) {
+              setAdminTyping(Boolean(payload.isTyping));
+              if (adminTypingTimerRef.current) clearTimeout(adminTypingTimerRef.current);
+              if (payload.isTyping) {
+                adminTypingTimerRef.current = setTimeout(() => {
+                  setAdminTyping(false);
+                }, 4500);
+              }
+            } else if (payload.sender === 'user' && current?.isAdmin) {
+              const uid = payload.userId;
+              if (userTypingTimersRef.current[uid]) {
+                clearTimeout(userTypingTimersRef.current[uid]);
+                delete userTypingTimersRef.current[uid];
+              }
+              if (payload.isTyping) {
+                setTypingUsers((prev) => ({
+                  ...prev,
+                  [uid]: { userName: payload.userName || 'User', isTyping: true },
+                }));
+                userTypingTimersRef.current[uid] = setTimeout(() => {
+                  setTypingUsers((prev) => {
+                    const next = { ...prev };
+                    delete next[uid];
+                    return next;
+                  });
+                }, 4500);
+              } else {
+                setTypingUsers((prev) => {
+                  const next = { ...prev };
+                  delete next[uid];
+                  return next;
+                });
+              }
+            }
+          } else if (msg.type === 'kyc:updated' && msg.payload) {
+            const updatedUser = msg.payload as User;
+            setUser(updatedUser);
+            addNotification({
+              type: 'kyc',
+              title:
+                updatedUser.kyc_status === 'approved'
+                  ? 'KYC Verification Approved'
+                  : 'KYC Verification Update',
+              message:
+                updatedUser.kyc_status === 'approved'
+                  ? 'Your identity is verified. Deposits and withdrawals are now unlocked.'
+                  : 'Please review your KYC status and resubmit if needed.',
+              status: updatedUser.kyc_status,
+            });
+          } else if (
+            (msg.type === 'withdrawal:created' || msg.type === 'withdrawal:updated') &&
+            msg.payload
+          ) {
+            const item = msg.payload as WithdrawalRequestItem;
+            const current = userRef.current;
+            if (current && item.userId === current.id) {
+              setWithdrawalRequests((prev) => dedupeUpsertWithdrawal(prev, item));
+              if (msg.type === 'withdrawal:updated') {
+                refreshBalances();
+                addNotification({
+                  type: 'withdrawal',
+                  coin: item.currency,
+                  title:
+                    item.status === 'approved'
+                      ? 'Withdrawal Approved'
+                      : 'Withdrawal Requires Review',
+                  message: `${item.amount} ${item.currency} (${item.method}) · ${item.status}`,
+                  status: item.status === 'approved' ? 'successful' : 'failed',
+                });
+              }
+            }
+            if (current?.isAdmin) {
+              setAdminWithdrawals((prev) => dedupeUpsertWithdrawal(prev, item));
+            }
+          } else if (msg.type === 'balance:updated') {
+            refreshBalances();
+          }
+        } catch {
+          // ignore invalid frame
+        }
+      };
+
+      ws.onclose = () => {
+        if (disposed) return;
+        setWsConnected(false);
+        const delay = Math.min(15000, 1000 * Math.pow(2, attempt));
+        attempt += 1;
+        reconnectTimer = setTimeout(connect, delay);
+      };
+
+      ws.onerror = () => {
+        ws.close();
+      };
+    };
+
+    refreshSupportData();
+    connect();
+
+    return () => {
+      disposed = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (wsRef.current) {
+        wsRef.current.close();
+        wsRef.current = null;
+      }
+      setWsConnected(false);
+    };
+  }, [user, refreshSupportData, refreshBalances, addNotification]);
 
   useEffect(() => {
     let active = true;
@@ -145,17 +436,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setBalances([]);
     setNotifications([]);
+    setChatMessages([]);
+    setAdminChats([]);
+    setWithdrawalRequests([]);
+    setAdminWithdrawals([]);
+    setUnreadSupportCount(0);
   };
-
-  const refreshBalances = useCallback(async () => {
-    try {
-      const bals = await api.getBalances();
-      setBalances(bals);
-      return bals;
-    } catch {
-      return [];
-    }
-  }, []);
 
   const refreshData = useCallback(async () => {
     try {
@@ -178,23 +464,49 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const addNotification = useCallback((item: Partial<NotificationItem>) => {
-    const next: NotificationItem = {
-      id: `notif-${Date.now()}`,
-      type: item.type || 'info',
-      title: item.title || 'Update',
-      message: item.message || '',
-      coin: item.coin,
-      status: item.status,
-      read: false,
-      timestamp: new Date().toISOString(),
-    };
-    setNotifications((prev) => {
-      const list = [next, ...prev];
-      localStorage.setItem('pgf_notifications', JSON.stringify(list));
-      return list;
-    });
+  const clearUnreadSupport = useCallback(() => {
+    setUnreadSupportCount(0);
   }, []);
+
+  const sendRealtimeChat = useCallback(async (message: string) => {
+    const saved = await api.sendMessage(message);
+    setChatMessages((prev) => dedupeAppendChat(prev, saved));
+    return saved;
+  }, []);
+
+  const sendAdminRealtimeReply = useCallback(async (userId: string, message: string) => {
+    const saved = await api.sendAdminReply(userId, message);
+    setAdminChats((prev) => dedupeAppendChat(prev, saved));
+    return saved;
+  }, []);
+
+  const sendTypingStatus = useCallback((isTyping: boolean, targetUserId?: string) => {
+    const ws = wsRef.current;
+    if (!ws || ws.readyState !== WebSocket.OPEN) return;
+    ws.send(
+      JSON.stringify({
+        type: 'chat:typing',
+        isTyping,
+        ...(targetUserId ? { userId: targetUserId } : {}),
+      })
+    );
+  }, []);
+
+  const upsertWithdrawalRequest = useCallback(
+    (reqItem: WithdrawalRequestItem, chatMsg?: ChatMessage) => {
+      setWithdrawalRequests((prev) => dedupeUpsertWithdrawal(prev, reqItem));
+      if (userRef.current?.isAdmin) {
+        setAdminWithdrawals((prev) => dedupeUpsertWithdrawal(prev, reqItem));
+      }
+      if (chatMsg) {
+        setChatMessages((prev) => dedupeAppendChat(prev, chatMsg));
+        if (userRef.current?.isAdmin) {
+          setAdminChats((prev) => dedupeAppendChat(prev, chatMsg));
+        }
+      }
+    },
+    []
+  );
 
   const markNotificationRead = useCallback((id: string) => {
     setNotifications((prev) => {
@@ -254,6 +566,20 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setShowTransactionModal,
         viewTransactionDetails,
         loading,
+        wsConnected,
+        chatMessages,
+        adminChats,
+        withdrawalRequests,
+        adminWithdrawals,
+        unreadSupportCount,
+        clearUnreadSupport,
+        refreshSupportData,
+        sendRealtimeChat,
+        sendAdminRealtimeReply,
+        upsertWithdrawalRequest,
+        adminTyping,
+        typingUsers,
+        sendTypingStatus,
       }}
     >
       {children}

@@ -21,13 +21,15 @@ import {
   formatBalanceShort,
   formatMoney,
 } from '../data/constants';
-import { CoinIcon, PaymentBrandMark, QrCodeSvg } from '../components/BrandAssets';
+import { AtmosphericBackdrop, CoinIcon, PaymentBrandMark, QrCodeSvg } from '../components/BrandAssets';
 import { BottomNav } from '../components/LayoutChrome';
-import { WithdrawalSupportNotice } from '../components/GlobalModals';
+import { WithdrawalAgentPanel } from '../components/WithdrawalAgentCard';
+import { KycRequiredNotice, isKycVerified } from '../components/KycGate';
 import { CryptoAddressItem, CryptoCoinConfig } from '../types';
 
 export function DepositCryptoListPage() {
   const navigate = useNavigate();
+  const { user } = useApp();
   const [search, setSearch] = useState('');
 
   const filtered = CRYPTO_COINS.filter(
@@ -38,8 +40,9 @@ export function DepositCryptoListPage() {
   );
 
   return (
-    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-4 sticky top-0 z-30">
+    <div className="relative min-h-screen pb-24 bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-30 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-4">
         <button
           onClick={() => navigate(-1)}
           className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center"
@@ -49,7 +52,13 @@ export function DepositCryptoListPage() {
         <h1 className="font-bold text-lg">Select Coin to Receive</h1>
       </div>
 
-      <div className="max-w-md mx-auto">
+      <div className="relative z-10 max-w-md mx-auto">
+        {!isKycVerified(user) ? (
+          <div className="p-4">
+            <KycRequiredNotice user={user} action="deposit cryptocurrency" />
+          </div>
+        ) : (
+          <>
         <div className="px-4 py-3">
           <div className="relative">
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -84,6 +93,8 @@ export function DepositCryptoListPage() {
             </button>
           ))}
         </div>
+          </>
+        )}
       </div>
 
       <BottomNav />
@@ -94,7 +105,7 @@ export function DepositCryptoListPage() {
 export function ReceiveCoinPage() {
   const { coinId } = useParams();
   const navigate = useNavigate();
-  const { balances, coinRates, addNotification } = useApp();
+  const { user, balances, coinRates, addNotification } = useApp();
   const [copied, setCopied] = useState(false);
   const [remoteAddr, setRemoteAddr] = useState<CryptoAddressItem | null>(null);
 
@@ -133,8 +144,9 @@ export function ReceiveCoinPage() {
   };
 
   return (
-    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-4 sticky top-0 z-30">
+    <div className="relative min-h-screen pb-24 bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-30 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-4">
         <button
           onClick={() => navigate(-1)}
           className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center"
@@ -149,7 +161,11 @@ export function ReceiveCoinPage() {
         </div>
       </div>
 
-      <div className="px-4 py-6 max-w-md mx-auto space-y-4">
+      <div className="relative z-10 px-4 py-6 max-w-md mx-auto space-y-4">
+        {!isKycVerified(user) ? (
+          <KycRequiredNotice user={user} action="deposit cryptocurrency" />
+        ) : (
+          <>
         <div className="bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800 text-blue-700 dark:text-blue-300 p-4 rounded-xl text-sm flex gap-2.5">
           <Info size={18} className="shrink-0 mt-0.5" />
           <span>
@@ -157,7 +173,7 @@ export function ReceiveCoinPage() {
           </span>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <CoinIcon symbol={coin.symbol} size={40} />
             <div>
@@ -171,7 +187,7 @@ export function ReceiveCoinPage() {
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-6 flex flex-col items-center">
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-6 flex flex-col items-center">
           <div className="p-2 bg-white rounded-2xl shadow-sm border border-slate-100 mb-4">
             <QrCodeSvg value={address} size={184} />
           </div>
@@ -192,11 +208,13 @@ export function ReceiveCoinPage() {
 
         <button
           onClick={() => navigate(`/buy/${coin.id}`)}
-          className="w-full py-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 text-slate-800 dark:text-white"
+          className="w-full py-3.5 rounded-xl font-semibold flex items-center justify-center gap-2 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-800 dark:text-white"
         >
           <ShoppingCart size={17} />
           <span>Buy {coin.symbol} Instantly</span>
         </button>
+          </>
+        )}
       </div>
 
       <BottomNav />
@@ -206,7 +224,7 @@ export function ReceiveCoinPage() {
 
 export function SendCryptoSelectPage() {
   const navigate = useNavigate();
-  const { balances } = useApp();
+  const { user, balances } = useApp();
   const [search, setSearch] = useState('');
 
   const filtered = CRYPTO_COINS.filter(
@@ -217,8 +235,9 @@ export function SendCryptoSelectPage() {
   );
 
   return (
-    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-4 sticky top-0 z-30">
+    <div className="relative min-h-screen pb-24 bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-30 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-4">
         <button
           onClick={() => navigate(-1)}
           className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center"
@@ -228,10 +247,13 @@ export function SendCryptoSelectPage() {
         <h1 className="font-bold text-lg">Send Cryptocurrency</h1>
       </div>
 
-      <div className="max-w-md mx-auto">
-        <div className="px-4 pt-4">
-          <WithdrawalSupportNotice />
-        </div>
+      <div className="relative z-10 max-w-md mx-auto">
+        {!isKycVerified(user) ? (
+          <div className="p-4">
+            <KycRequiredNotice user={user} action="withdraw cryptocurrency" />
+          </div>
+        ) : (
+          <>
         <div className="px-4 py-3">
           <div className="relative">
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -269,6 +291,8 @@ export function SendCryptoSelectPage() {
             );
           })}
         </div>
+          </>
+        )}
       </div>
 
       <BottomNav />
@@ -279,39 +303,35 @@ export function SendCryptoSelectPage() {
 export function SendCryptoFormPage() {
   const navigate = useNavigate();
   const location = useLocation();
-  const { balances, coinRates } = useApp();
+  const { user, balances, coinRates } = useApp();
   const coin: CryptoCoinConfig = (location.state as { coin?: CryptoCoinConfig })?.coin || CRYPTO_COINS[0];
 
   const [address, setAddress] = useState('');
   const [amount, setAmount] = useState('');
-  const [error, setError] = useState('');
 
   const bal = balances.find((b) => b.coin.toUpperCase() === coin.symbol)?.balance || 0;
   const price = coinRates[coin.symbol] || 0;
   const usdVal = (parseFloat(amount) || 0) * price;
 
-  const handleContinue = (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('Contact support for withdrawals.');
-  };
-
   return (
-    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-4 sticky top-0 z-30">
-        <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
+    <div className="relative min-h-screen pb-24 bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-30 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-4">
+        <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center shrink-0">
           <ArrowLeft size={18} />
         </button>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-0">
           <CoinIcon symbol={coin.symbol} size={26} />
-          <h1 className="font-bold text-lg">Send {coin.symbol}</h1>
+          <h1 className="font-bold text-lg truncate">Send {coin.symbol}</h1>
         </div>
       </div>
 
-      <form onSubmit={handleContinue} className="max-w-md mx-auto p-4 space-y-5 mt-2">
-        <WithdrawalSupportNotice />
-        {error && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs">{error}</div>}
-
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-center justify-between">
+      <div className="relative z-10 max-w-md mx-auto p-4 space-y-5 mt-2">
+        {!isKycVerified(user) ? (
+          <KycRequiredNotice user={user} action="withdraw cryptocurrency" />
+        ) : (
+          <>
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-4 flex items-center justify-between">
           <div>
             <p className="text-xs text-slate-400">Network</p>
             <p className="font-semibold text-sm">{coin.network}</p>
@@ -330,7 +350,6 @@ export function SendCryptoFormPage() {
             onChange={(e) => setAddress(e.target.value)}
             placeholder={`Enter ${coin.network} address`}
             className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl font-mono text-sm focus:border-blue-500 focus:outline-none"
-            required
           />
         </div>
 
@@ -351,19 +370,21 @@ export function SendCryptoFormPage() {
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             placeholder="0.00"
-            className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl font-mono text-lg font-bold focus:border-blue-500 focus:outline-none"
-            required
+            className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl text-lg font-bold tabular-nums focus:border-blue-500 focus:outline-none"
           />
-          <p className="text-xs text-slate-400 font-mono mt-1.5">≈ ${formatMoney(usdVal)} USD</p>
+          <p className="text-xs text-slate-400 tabular-nums mt-1.5">≈ ${formatMoney(usdVal)} USD</p>
         </div>
 
-        <button
-          type="submit"
-          className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl"
-        >
-          Review Transfer
-        </button>
-      </form>
+        <WithdrawalAgentPanel
+          method={`Crypto Transfer (${coin.symbol} · ${coin.network})`}
+          currency={coin.symbol}
+          amount={amount}
+          destination={address}
+          buttonLabel={`Chat with Agent to Withdraw ${coin.symbol}`}
+        />
+          </>
+        )}
+      </div>
 
       <BottomNav />
     </div>
@@ -424,21 +445,22 @@ export function SendCryptoConfirmPage() {
   };
 
   return (
-    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-4 sticky top-0 z-30">
+    <div className="relative min-h-screen pb-24 bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-30 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-4">
         <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
           <ArrowLeft size={18} />
         </button>
         <h1 className="font-bold text-lg">Confirm Crypto Transfer</h1>
       </div>
 
-      <form onSubmit={handleConfirm} className="max-w-md mx-auto p-4 space-y-5 mt-2">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3 text-sm">
+      <form onSubmit={handleConfirm} className="relative z-10 max-w-md mx-auto p-4 space-y-5 mt-2">
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-5 space-y-3 text-sm">
           <div className="flex items-center gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
             <CoinIcon symbol={coin.symbol} size={40} />
             <div>
-              <p className="font-bold text-lg font-mono">{amount} {coin.symbol}</p>
-              <p className="text-xs text-slate-400 font-mono">≈ ${formatMoney(usdVal)} USD</p>
+              <p className="font-bold text-lg tabular-nums">{amount} {coin.symbol}</p>
+              <p className="text-xs text-slate-400 tabular-nums">≈ ${formatMoney(usdVal)} USD</p>
             </div>
           </div>
           <div className="flex justify-between">
@@ -457,7 +479,7 @@ export function SendCryptoConfirmPage() {
 
         {error && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs">{error}</div>}
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-3">
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-5 space-y-3">
           <label className="block text-sm font-semibold text-center">Enter 6-Digit PIN to Authorize</label>
           <input
             type="password"
@@ -515,7 +537,7 @@ export function SendCryptoSuccessPage() {
           <p className="text-sm text-slate-500 mt-1">Your digital asset transfer has been confirmed</p>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-4">
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-5 space-y-4">
           <div className="flex items-center gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
             <CoinIcon symbol={coin.symbol} size={40} />
             <div>
@@ -562,7 +584,7 @@ export function SendCryptoSuccessPage() {
 export function BuyCryptoPage() {
   const { coinId } = useParams();
   const navigate = useNavigate();
-  const { balances, coinRates, refreshBalances, addNotification } = useApp();
+  const { user, balances, coinRates, refreshBalances, addNotification } = useApp();
 
   const initialCoin = CRYPTO_COINS.find((c) => c.id === coinId || c.symbol.toLowerCase() === coinId?.toLowerCase()) || CRYPTO_COINS[0];
   const [selectedSymbol, setSelectedSymbol] = useState(initialCoin.symbol);
@@ -613,27 +635,41 @@ export function BuyCryptoPage() {
   };
 
   return (
-    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-4 sticky top-0 z-30">
+    <div className="relative min-h-screen pb-24 bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-30 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-4">
         <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
           <ArrowLeft size={18} />
         </button>
         <h1 className="font-bold text-lg">Buy Cryptocurrency</h1>
       </div>
 
-      <form onSubmit={handleBuy} className="max-w-md mx-auto p-4 space-y-5 mt-2">
-        {error && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs">{error}</div>}
-        {success && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">{success}</div>}
+      {!isKycVerified(user) ? (
+        <div className="relative z-10 max-w-md mx-auto p-4 mt-2">
+          <KycRequiredNotice user={user} action="purchase or deposit cryptocurrency" />
+        </div>
+      ) : (
+      <form onSubmit={handleBuy} className="relative z-10 max-w-md mx-auto p-4 space-y-5 mt-2">
+        {error && (
+          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-xs">
+            {error}
+          </div>
+        )}
+        {success && (
+          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
+            {success}
+          </div>
+        )}
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-4">
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-4 space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-500 mb-1.5">Asset to Buy</label>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 min-w-0">
               <CoinIcon symbol={selectedSymbol} size={36} />
               <select
                 value={selectedSymbol}
                 onChange={(e) => setSelectedSymbol(e.target.value)}
-                className="flex-1 px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold"
+                className="flex-1 min-w-0 w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold"
               >
                 {UNIQUE_CRYPTO_SYMBOLS.map((sym) => (
                   <option key={sym} value={sym}>
@@ -645,12 +681,12 @@ export function BuyCryptoPage() {
           </div>
 
           <div className="grid grid-cols-3 gap-2">
-            <div>
+            <div className="min-w-0">
               <label className="block text-xs font-semibold text-slate-500 mb-1.5">Currency</label>
               <select
                 value={fiatCurrency}
                 onChange={(e) => setFiatCurrency(e.target.value)}
-                className="w-full px-3 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold"
+                className="w-full min-w-0 px-3 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-semibold"
               >
                 {FIAT_CURRENCIES.map((f) => (
                   <option key={f.symbol} value={f.symbol}>
@@ -659,31 +695,31 @@ export function BuyCryptoPage() {
                 ))}
               </select>
             </div>
-            <div className="col-span-2">
-              <div className="flex justify-between mb-1.5">
-                <label className="text-xs font-semibold text-slate-500">Spend Amount</label>
-                <span className="text-[11px] font-mono text-slate-400">Bal: {formatMoney(fiatBal)}</span>
+            <div className="col-span-2 min-w-0">
+              <div className="flex items-center justify-between gap-2 mb-1.5">
+                <label className="text-xs font-semibold text-slate-500 shrink-0">Spend Amount</label>
+                <span className="text-[11px] tabular-nums text-slate-400 truncate">Bal: {formatMoney(fiatBal)}</span>
               </div>
               <input
                 type="number"
                 step="any"
                 value={fiatAmount}
                 onChange={(e) => setFiatAmount(e.target.value)}
-                className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-mono font-bold"
+                className="w-full min-w-0 px-3.5 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-sm font-bold tabular-nums"
                 required
               />
             </div>
           </div>
 
-          <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
-            <span className="text-xs text-slate-500">You Receive</span>
-            <span className="font-mono font-bold text-base text-blue-600 dark:text-blue-400">
+          <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-2">
+            <span className="text-xs text-slate-500 shrink-0">You Receive</span>
+            <span className="font-bold text-base text-blue-600 dark:text-blue-400 tabular-nums truncate">
               {cryptoReceived.toFixed(6)} {selectedSymbol}
             </span>
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-2.5">
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-4 space-y-2.5">
           <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Payment Channel</p>
           {[
             { id: 'cash_wallet', label: `Prestige ${fiatCurrency} Cash Balance`, badge: 'Instant' },
@@ -720,6 +756,7 @@ export function BuyCryptoPage() {
           {loading ? 'Executing Order…' : `Buy ${selectedSymbol} Now`}
         </button>
       </form>
+      )}
 
       <BottomNav />
     </div>
@@ -769,31 +806,40 @@ export function SwapCryptoPage() {
   };
 
   return (
-    <div className="min-h-screen pb-24 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center gap-4 sticky top-0 z-30">
+    <div className="relative min-h-screen pb-24 bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 transition-colors">
+      <AtmosphericBackdrop />
+      <div className="sticky top-0 z-30 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center gap-4">
         <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
           <ArrowLeft size={18} />
         </button>
         <h1 className="font-bold text-lg">Swap Crypto</h1>
       </div>
 
-      <form onSubmit={handleSwap} className="max-w-md mx-auto p-4 space-y-4 mt-2">
-        {error && <div className="p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs">{error}</div>}
-        {success && <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">{success}</div>}
+      <form onSubmit={handleSwap} className="relative z-10 max-w-md mx-auto p-4 space-y-4 mt-2">
+        {error && (
+          <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-xs">
+            {error}
+          </div>
+        )}
+        {success && (
+          <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-xs font-semibold">
+            {success}
+          </div>
+        )}
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
-          <div className="flex justify-between text-xs text-slate-500">
-            <span>From</span>
-            <button type="button" onClick={() => setAmount(String(fromBal))} className="text-blue-600 font-semibold">
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-4 space-y-3 min-w-0">
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+            <span className="shrink-0">From</span>
+            <button type="button" onClick={() => setAmount(String(fromBal))} className="text-blue-600 dark:text-blue-400 font-semibold tabular-nums truncate">
               Max: {formatBalanceShort(fromBal)} {fromCoin}
             </button>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <CoinIcon symbol={fromCoin} size={34} />
             <select
               value={fromCoin}
               onChange={(e) => setFromCoin(e.target.value)}
-              className="px-3 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-semibold text-sm"
+              className="w-24 sm:w-28 shrink-0 px-2.5 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-semibold text-sm"
             >
               {UNIQUE_CRYPTO_SYMBOLS.map((s) => (
                 <option key={s} value={s}>{s}</option>
@@ -805,7 +851,7 @@ export function SwapCryptoPage() {
               value={amount}
               onChange={(e) => setAmount(e.target.value)}
               placeholder="0.00"
-              className="flex-1 px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-mono text-lg font-bold text-right"
+              className="flex-1 min-w-0 w-full px-3 sm:px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl text-lg font-bold tabular-nums text-right focus:border-blue-500 focus:outline-none"
               required
             />
           </div>
@@ -826,25 +872,25 @@ export function SwapCryptoPage() {
           </button>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
-          <div className="flex justify-between text-xs text-slate-500">
-            <span>To (Estimated)</span>
-            <span className="font-mono">
+        <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-4 space-y-3 min-w-0">
+          <div className="flex items-center justify-between gap-2 text-xs text-slate-500">
+            <span className="shrink-0">To (Estimated)</span>
+            <span className="font-mono truncate text-right">
               1 {fromCoin} = {toRate > 0 ? (fromRate / toRate).toFixed(6) : '0'} {toCoin}
             </span>
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
             <CoinIcon symbol={toCoin} size={34} />
             <select
               value={toCoin}
               onChange={(e) => setToCoin(e.target.value)}
-              className="px-3 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-semibold text-sm"
+              className="w-24 sm:w-28 shrink-0 px-2.5 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl font-semibold text-sm"
             >
               {UNIQUE_CRYPTO_SYMBOLS.map((s) => (
                 <option key={s} value={s}>{s}</option>
               ))}
             </select>
-            <div className="flex-1 px-4 py-3 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl font-mono text-lg font-bold text-right">
+            <div className="flex-1 min-w-0 w-full truncate px-3 sm:px-4 py-3 bg-slate-100 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-lg font-bold tabular-nums text-right">
               {receivedAmt > 0 ? receivedAmt.toFixed(6) : '0.00'}
             </div>
           </div>

@@ -21,7 +21,13 @@ import { useApp } from '../context/AppContext';
 import { api } from '../services/api';
 import { CardItem } from '../types';
 import { LoadingSpinner, PinModal } from '../components/LayoutChrome';
-import { PaymentBrandMark } from '../components/BrandAssets';
+import {
+  AtmosphericBackdrop,
+  ContactlessWaves,
+  PaymentBrandMark,
+  RealisticEmvChip,
+  SapphireWavePattern,
+} from '../components/BrandAssets';
 import { CRYPTO_COINS, formatMoney } from '../data/constants';
 
 export function CardPage() {
@@ -59,13 +65,13 @@ export function CardPage() {
     try {
       const list = await api.getCards();
       setCards(list);
-      if (selectedIndex >= list.length) setSelectedIndex(0);
+      setSelectedIndex((prev) => (prev >= list.length ? 0 : prev));
     } catch {
       // ignore
     } finally {
       setLoading(false);
     }
-  }, [selectedIndex]);
+  }, []);
 
   useEffect(() => {
     loadCards();
@@ -156,31 +162,33 @@ export function CardPage() {
   if (loading) return <LoadingSpinner fullScreen />;
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 pb-24">
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-4 py-4 flex items-center justify-between sticky top-0 z-20">
+    <div className="relative min-h-screen bg-[#F3F6FC] dark:bg-[#070C18] text-slate-900 dark:text-slate-100 pb-24 transition-colors">
+      <AtmosphericBackdrop />
+
+      <div className="sticky top-0 z-20 bg-white/85 dark:bg-[#0B1224]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80 px-4 py-4 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate('/dashboard')}
-            className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center text-slate-600 dark:text-slate-300"
+            className="w-9 h-9 rounded-xl bg-slate-100/90 dark:bg-slate-800/80 flex items-center justify-center text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors"
           >
             <ArrowLeft size={18} />
           </button>
           <div>
             <h1 className="font-bold text-lg text-slate-900 dark:text-white">Prestige Cards</h1>
-            <p className="text-xs text-slate-500">Virtual & Physical Institutional Debit</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Virtual &amp; Physical Institutional Debit</p>
           </div>
         </div>
         <button
           onClick={() => setShowCreate(true)}
-          className="px-3.5 py-2 bg-slate-900 dark:bg-blue-600 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0"
+          className="px-3.5 py-2 bg-gradient-to-r from-[#1D4ED8] to-[#1E3A8A] text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-sm hover:opacity-95 transition-opacity"
         >
           <Plus size={14} /> Issue Card
         </button>
       </div>
 
-      <div className="max-w-2xl mx-auto p-4 sm:p-6 space-y-6">
+      <div className="relative z-10 max-w-2xl mx-auto p-4 sm:p-6 space-y-6">
         {cards.length > 1 && (
-          <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <div className="flex gap-2.5 overflow-x-auto pb-1 no-scrollbar">
             {cards.map((c, idx) => (
               <button
                 key={c.id}
@@ -189,136 +197,202 @@ export function CardPage() {
                   setRevealed(null);
                   setFlipped(false);
                 }}
-                className={`px-3.5 py-2 rounded-xl text-xs font-semibold border whitespace-nowrap shrink-0 transition-colors ${
+                className={`px-3.5 py-2 rounded-xl text-xs font-semibold border whitespace-nowrap shrink-0 transition-all flex items-center gap-2 ${
                   idx === selectedIndex
-                    ? 'bg-slate-900 dark:bg-blue-600 text-white border-slate-900 dark:border-blue-600'
-                    : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-800'
+                    ? 'bg-gradient-to-r from-[#1C3D8F] to-[#09122E] text-white border-blue-400/30 shadow-md'
+                    : 'bg-white/95 dark:bg-[#0D1528]/95 text-slate-600 dark:text-slate-300 border-slate-200/90 dark:border-slate-800/80'
                 }`}
               >
-                {c.card_brand.toUpperCase()} •••• {c.masked_number.slice(-4)} ({c.card_type})
+                <span
+                  className={`w-5 h-3.5 rounded-[3px] shrink-0 border border-white/20 ${
+                    c.card_brand === 'visa'
+                      ? 'bg-gradient-to-br from-[#1C3D8F] to-[#09122E]'
+                      : 'bg-gradient-to-br from-slate-800 to-slate-950'
+                  }`}
+                />
+                <span>
+                  {c.card_brand.toUpperCase()} •••• {c.masked_number.slice(-4)} ({c.card_type})
+                </span>
               </button>
             ))}
           </div>
         )}
 
         {!activeCard ? (
-          <div className="bg-white dark:bg-slate-900 rounded-3xl p-8 border border-slate-200 dark:border-slate-800 text-center space-y-4">
-            <div className="w-14 h-14 rounded-2xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mx-auto text-slate-500">
+          <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl p-8 border border-slate-200/90 dark:border-slate-800/80 shadow-[0_12px_36px_-16px_rgba(15,23,42,0.18)] text-center space-y-4">
+            <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-[#1C3D8F] to-[#09122E] text-white flex items-center justify-center mx-auto shadow-lg">
               <CreditCard size={28} />
             </div>
             <div>
               <h2 className="font-bold text-lg text-slate-900 dark:text-white">No Prestige Card Yet</h2>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto leading-relaxed">
                 Issue an instant virtual card for global online settlements or order an embossed metal physical card.
               </p>
             </div>
             <button
               onClick={() => setShowCreate(true)}
-              className="px-6 py-3 bg-blue-600 text-white font-semibold rounded-xl text-sm"
+              className="px-6 py-3 bg-gradient-to-r from-[#1D4ED8] to-[#1E3A8A] text-white font-semibold rounded-xl text-sm shadow-md"
             >
               Issue Your First Card
             </button>
           </div>
         ) : (
           <>
-            {/* 3D Flip Card Stage */}
+            {/* 3D Realistic Metallic Card Stage */}
             <div className="max-w-md mx-auto">
               <div
+                role="button"
+                tabIndex={0}
+                aria-label={flipped ? 'Show card front' : 'Flip card to view back'}
                 onClick={() => setFlipped((f) => !f)}
-                className="relative h-56 sm:h-60 cursor-pointer select-none"
-                style={{ perspective: '1000px' }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    setFlipped((f) => !f);
+                  }
+                }}
+                className="relative h-56 sm:h-64 cursor-pointer select-none focus:outline-none"
+                style={{ perspective: '1200px' }}
               >
                 <div
-                  className="w-full h-full relative transition-transform duration-700"
+                  className="w-full h-full relative"
                   style={{
                     transformStyle: 'preserve-3d',
+                    transition: 'transform 700ms cubic-bezier(0.22, 1, 0.36, 1)',
                     transform: flipped ? 'rotateY(180deg)' : 'rotateY(0deg)',
                   }}
                 >
-                  {/* Front */}
+                  {/* Realistic Card Front */}
                   <div
-                    className={`absolute inset-0 rounded-3xl p-6 text-white shadow-2xl flex flex-col justify-between overflow-hidden ${
-                      activeCard.card_brand === 'visa'
-                        ? 'bg-gradient-to-br from-blue-900 via-slate-900 to-indigo-950'
-                        : 'bg-gradient-to-br from-slate-900 via-slate-800 to-blue-950'
-                    }`}
-                    style={{ backfaceVisibility: 'hidden' }}
+                    className="absolute inset-0 rounded-[24px]"
+                    style={{
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                      transform: 'rotateY(0deg) translateZ(1px)',
+                      zIndex: flipped ? 0 : 2,
+                      pointerEvents: flipped ? 'none' : 'auto',
+                      opacity: flipped ? 0 : 1,
+                      transition: 'opacity 80ms ease 190ms',
+                    }}
                   >
-                    <div className="absolute -right-12 -top-12 w-48 h-48 rounded-full bg-blue-500/10 blur-2xl pointer-events-none" />
-                    <div className="flex items-start justify-between relative z-10">
-                      <div>
-                        <p className="text-[10px] uppercase tracking-[0.2em] text-slate-300 font-semibold">
-                          Prestige Global Finance
-                        </p>
-                        <p className="text-xs font-medium text-blue-300 mt-0.5 capitalize">
-                          {activeCard.card_type} Institutional Debit
-                        </p>
-                      </div>
-                      <PaymentBrandMark brand={activeCard.card_brand} className="text-xl" />
-                    </div>
+                    <div
+                      className={`relative w-full h-full rounded-[24px] p-6 text-white shadow-[0_24px_50px_-14px_rgba(9,18,46,0.65)] border border-white/15 flex flex-col justify-between overflow-hidden ${
+                        activeCard.card_brand === 'visa'
+                          ? 'bg-gradient-to-br from-[#1C3D8F] via-[#102359] to-[#070E24]'
+                          : 'bg-gradient-to-br from-[#1E293B] via-[#0F172A] to-[#050A14]'
+                      }`}
+                    >
+                      <SapphireWavePattern className={activeCard.card_brand === 'visa' ? 'opacity-60' : 'opacity-35'} />
+                      {/* Specular Brushed Sheen */}
+                      <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-transparent via-white/[0.06] to-white/[0.12]"
+                      />
 
-                    <div className="flex items-center gap-3 relative z-10">
-                      <div className="w-10 h-7 rounded-md bg-gradient-to-br from-amber-300 to-amber-500 border border-amber-200/60" />
-                      <span className="text-[11px] font-mono text-slate-300 uppercase">
-                        {activeCard.status === 'frozen' ? 'FROZEN' : 'CHIP & NFC'}
-                      </span>
-                    </div>
-
-                    <div className="space-y-3 relative z-10">
-                      <p className="font-mono text-lg sm:text-xl tracking-[0.18em] font-semibold">
-                        {revealed ? revealed.full_number : activeCard.masked_number}
-                      </p>
-                      <div className="flex items-end justify-between text-xs">
+                      <div className="flex items-start justify-between relative z-10">
                         <div>
-                          <p className="text-[10px] text-slate-400 uppercase">Cardholder</p>
-                          <p className="font-semibold tracking-wider uppercase">
-                            {activeCard.holder_name || user?.name || 'PRESTIGE CLIENT'}
+                          <p className="text-[10px] uppercase tracking-[0.22em] text-blue-200/90 font-semibold">
+                            Prestige Global Finance
+                          </p>
+                          <p className="text-xs font-medium text-white/85 mt-0.5 capitalize">
+                            {activeCard.card_type} Private Debit
                           </p>
                         </div>
-                        <div className="text-right">
-                          <p className="text-[10px] text-slate-400 uppercase">Expires</p>
-                          <p className="font-mono font-semibold">{revealed?.expiry || activeCard.expiry}</p>
-                        </div>
+                        <PaymentBrandMark brand={activeCard.card_brand} className="h-8 text-xl drop-shadow" />
                       </div>
-                    </div>
 
-                    {activeCard.status === 'frozen' && (
-                      <div className="absolute inset-0 bg-slate-950/65 backdrop-blur-[2px] flex items-center justify-center z-20">
-                        <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 font-bold text-xs uppercase tracking-wider">
-                          <Snowflake size={15} /> Card Temporarily Frozen
+                      <div className="flex items-center justify-between relative z-10">
+                        <div className="flex items-center gap-3">
+                          <RealisticEmvChip platinum={activeCard.card_brand === 'mastercard'} />
+                          <ContactlessWaves className="text-white/75" />
+                        </div>
+                        <span className="text-[10px] font-mono tracking-widest text-blue-200/75 uppercase">
+                          {activeCard.status === 'frozen' ? 'FROZEN' : 'WORLD ELITE'}
+                        </span>
+                      </div>
+
+                      <div className="space-y-3 relative z-10">
+                        <p className="font-mono text-lg sm:text-[22px] tracking-[0.17em] font-semibold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+                          {revealed ? revealed.full_number : activeCard.masked_number}
+                        </p>
+                        <div className="flex items-end justify-between text-xs">
+                          <div className="min-w-0">
+                            <p className="text-[9px] text-slate-300/80 uppercase tracking-widest">Cardholder</p>
+                            <p className="font-semibold tracking-[0.12em] uppercase text-white/95 truncate mt-0.5">
+                              {activeCard.holder_name || user?.name || 'PRESTIGE CLIENT'}
+                            </p>
+                          </div>
+                          <div className="text-right shrink-0">
+                            <p className="text-[9px] text-slate-300/80 uppercase tracking-widest">Valid Thru</p>
+                            <p className="font-mono font-semibold text-white/95 mt-0.5">
+                              {revealed?.expiry || activeCard.expiry}
+                            </p>
+                          </div>
                         </div>
                       </div>
-                    )}
+
+                      {activeCard.status === 'frozen' && (
+                        <div className="absolute inset-0 bg-slate-950/75 flex items-center justify-center z-20">
+                          <div className="flex items-center gap-2 px-4 py-2 rounded-xl bg-sky-500/20 border border-sky-400/50 text-sky-200 font-bold text-xs uppercase tracking-wider">
+                            <Snowflake size={15} /> Card Temporarily Frozen
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   </div>
 
-                  {/* Back */}
+                  {/* Realistic Card Back */}
                   <div
-                    className="absolute inset-0 rounded-3xl bg-gradient-to-br from-slate-900 to-slate-800 text-white shadow-2xl flex flex-col justify-between py-6 overflow-hidden"
-                    style={{ backfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}
+                    className="absolute inset-0 rounded-[24px]"
+                    style={{
+                      backfaceVisibility: 'hidden',
+                      WebkitBackfaceVisibility: 'hidden',
+                      transform: 'rotateY(180deg) translateZ(1px)',
+                      zIndex: flipped ? 2 : 0,
+                      pointerEvents: flipped ? 'auto' : 'none',
+                      opacity: flipped ? 1 : 0,
+                      transition: 'opacity 80ms ease 190ms',
+                    }}
                   >
-                    <div className="h-11 bg-slate-950 w-full" />
-                    <div className="px-6 space-y-3">
-                      <div className="bg-white/90 text-slate-900 rounded-lg px-3 py-2 flex items-center justify-between">
-                        <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500">
-                          Authorized Signature & Security CVV
-                        </span>
-                        <span className="font-mono font-bold text-sm">
-                          {revealed ? revealed.cvv : '•••'}
-                        </span>
+                    <div className="relative w-full h-full rounded-[24px] bg-gradient-to-br from-[#17223B] via-[#0D1528] to-[#060B18] border border-white/15 text-white shadow-[0_24px_50px_-14px_rgba(9,18,46,0.65)] flex flex-col justify-between py-5 overflow-hidden">
+                      {/* Magnetic Stripe */}
+                      <div className="h-11 bg-gradient-to-r from-[#04070E] via-[#1C2433] to-[#04070E] w-full border-y border-white/10" />
+
+                      <div className="px-6 space-y-3">
+                        <div className="flex items-center gap-3">
+                          <div className="flex-1 bg-gradient-to-r from-slate-100 via-slate-200 to-slate-100 text-slate-900 rounded-lg px-3.5 py-2 flex items-center justify-between shadow-inner">
+                            <span className="text-[10px] uppercase tracking-wider font-semibold text-slate-500 italic">
+                              Authorized Signature
+                            </span>
+                            <div className="flex items-center gap-2 pl-3 border-l border-slate-300">
+                              <span className="text-[9px] uppercase text-slate-500 font-semibold">CVV</span>
+                              <span className="font-mono font-bold text-sm text-slate-900">
+                                {revealed ? revealed.cvv : '•••'}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Holographic Security Seal */}
+                          <div className="w-11 h-8 rounded-md bg-gradient-to-br from-cyan-300/40 via-indigo-400/40 to-emerald-300/40 border border-white/30 flex items-center justify-center shrink-0">
+                            <ShieldCheck size={16} className="text-white/90" />
+                          </div>
+                        </div>
+
+                        <p className="text-[10px] text-slate-300/80 leading-relaxed">
+                          Issued by Prestige Global Finance N.A. Subject to Institutional Cardholder Agreement. 24/7 Private Desk: +1 (800) 555-0194.
+                        </p>
                       </div>
-                      <p className="text-[10px] text-slate-400 leading-relaxed">
-                        Issued by Prestige Global Finance N.A. Subject to Institutional Cardholder Agreement. 24/7 Private Desk: +1 (800) 555-0194.
-                      </p>
-                    </div>
-                    <div className="px-6 flex justify-between items-center text-[10px] text-slate-400 font-mono">
-                      <span>TAP CARD TO FLIP FRONT</span>
-                      <span>EMV SECURE</span>
+
+                      <div className="px-6 flex justify-between items-center text-[10px] text-blue-200/75 font-mono">
+                        <span>TAP TO FLIP FRONT</span>
+                        <span>EMV · NFC SECURE</span>
+                      </div>
                     </div>
                   </div>
                 </div>
               </div>
-              <p className="text-center text-[11px] text-slate-400 mt-2.5">
-                Tap card surface to flip between front & back
+              <p className="text-center text-[11px] text-slate-500 dark:text-slate-400 mt-3">
+                Tap card surface to flip between front &amp; back
               </p>
             </div>
 
@@ -333,12 +407,12 @@ export function CardPage() {
                     setPinAction('reveal');
                   }
                 }}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-col items-center gap-2 hover:border-blue-500 transition-colors"
+                className="h-full min-w-0 bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] rounded-2xl p-3.5 flex flex-col items-center justify-center text-center gap-2 hover:border-blue-500 transition-colors"
               >
-                <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0">
                   {revealed ? <EyeOff size={18} /> : <Eye size={18} />}
                 </div>
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <span className="text-xs font-semibold leading-tight text-slate-800 dark:text-slate-200">
                   {revealed ? 'Hide Details' : 'Reveal Details'}
                 </span>
               </button>
@@ -348,10 +422,10 @@ export function CardPage() {
                   setPinError('');
                   setPinAction('freeze');
                 }}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-col items-center gap-2 hover:border-blue-500 transition-colors"
+                className="h-full min-w-0 bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] rounded-2xl p-3.5 flex flex-col items-center justify-center text-center gap-2 hover:border-blue-500 transition-colors"
               >
                 <div
-                  className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                  className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                     activeCard.status === 'frozen'
                       ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600'
                       : 'bg-sky-50 dark:bg-sky-950/60 text-sky-600'
@@ -359,46 +433,47 @@ export function CardPage() {
                 >
                   {activeCard.status === 'frozen' ? <Unlock size={18} /> : <Snowflake size={18} />}
                 </div>
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <span className="text-xs font-semibold leading-tight text-slate-800 dark:text-slate-200">
                   {activeCard.status === 'frozen' ? 'Unfreeze Card' : 'Freeze Card'}
                 </span>
               </button>
 
               <button
                 onClick={() => setFlipped((f) => !f)}
-                className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-3.5 flex flex-col items-center gap-2 hover:border-blue-500 transition-colors"
+                className="h-full min-w-0 bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] rounded-2xl p-3.5 flex flex-col items-center justify-center text-center gap-2 hover:border-blue-500 transition-colors"
               >
-                <div className="w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center shrink-0">
                   <Lock size={18} />
                 </div>
-                <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">
+                <span className="text-xs font-semibold leading-tight text-slate-800 dark:text-slate-200">
                   {flipped ? 'Show Front' : 'View CVV'}
                 </span>
               </button>
             </div>
 
             {revealed && (
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-blue-200 dark:border-blue-900/50 p-4 flex items-center justify-between">
-                <div>
-                  <p className="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">
+              <div className="relative overflow-hidden rounded-2xl bg-gradient-to-r from-[#17337A] via-[#0F204F] to-[#09122E] text-white border border-blue-400/25 shadow-lg p-4 flex flex-wrap items-center justify-between gap-3">
+                <SapphireWavePattern className="opacity-35" />
+                <div className="relative z-10 min-w-0">
+                  <p className="text-[11px] uppercase tracking-wider text-blue-200/85 font-semibold">
                     Unmasked Card Credentials
                   </p>
-                  <p className="font-mono text-sm font-bold text-slate-900 dark:text-white mt-0.5">
-                    {revealed.full_number} • EXP {revealed.expiry} • CVV {revealed.cvv}
+                  <p className="font-mono text-sm font-bold text-white mt-0.5 break-words">
+                    {revealed.full_number} · EXP {revealed.expiry} · CVV {revealed.cvv}
                   </p>
                 </div>
                 <button
                   onClick={copyCardNumber}
-                  className="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold flex items-center gap-1.5 text-slate-700 dark:text-slate-200"
+                  className="relative z-10 px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/15 text-xs font-semibold flex items-center gap-1.5 text-white shrink-0"
                 >
-                  {copiedNum ? <Check size={14} className="text-emerald-500" /> : <Copy size={14} />}
+                  {copiedNum ? <Check size={14} className="text-emerald-300" /> : <Copy size={14} />}
                   {copiedNum ? 'Copied' : 'Copy'}
                 </button>
               </div>
             )}
 
             {/* Spending Limit & Security Controls */}
-            <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-5 space-y-5">
+            <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-5 space-y-5">
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-bold text-slate-900 dark:text-white">Daily Spending Limit</span>
@@ -480,7 +555,7 @@ export function CardPage() {
             </div>
 
             {activeCard.delivery_address && (
-              <div className="bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 p-4 flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
+              <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-2xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-4 flex items-center gap-3 text-xs text-slate-600 dark:text-slate-300">
                 <ShieldCheck size={18} className="text-emerald-600 shrink-0" />
                 <span>Physical card dispatch address: {activeCard.delivery_address}</span>
               </div>
@@ -525,7 +600,7 @@ export function CardPage() {
                   <button
                     type="button"
                     onClick={() => setCardType('virtual')}
-                    className={`p-3 rounded-xl border text-left transition-all ${
+                    className={`h-full p-3 rounded-xl border text-left transition-all ${
                       cardType === 'virtual'
                         ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40'
                         : 'border-slate-200 dark:border-slate-700'
@@ -537,7 +612,7 @@ export function CardPage() {
                   <button
                     type="button"
                     onClick={() => setCardType('physical')}
-                    className={`p-3 rounded-xl border text-left transition-all ${
+                    className={`h-full p-3 rounded-xl border text-left transition-all ${
                       cardType === 'physical'
                         ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40'
                         : 'border-slate-200 dark:border-slate-700'
@@ -557,7 +632,7 @@ export function CardPage() {
                       key={brand}
                       type="button"
                       onClick={() => setCardBrand(brand)}
-                      className={`p-3 rounded-xl border text-center text-xs font-bold uppercase ${
+                      className={`h-full p-3 rounded-xl border text-center text-xs font-bold uppercase ${
                         cardBrand === brand
                           ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 text-blue-600 dark:text-blue-400'
                           : 'border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
@@ -575,7 +650,7 @@ export function CardPage() {
                   <button
                     type="button"
                     onClick={() => setPaymentMethod('fiat')}
-                    className={`p-2.5 rounded-xl border text-xs font-semibold ${
+                    className={`h-full p-2.5 rounded-xl border text-xs font-semibold ${
                       paymentMethod === 'fiat'
                         ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 text-blue-600'
                         : 'border-slate-200 dark:border-slate-700'
@@ -586,7 +661,7 @@ export function CardPage() {
                   <button
                     type="button"
                     onClick={() => setPaymentMethod('crypto')}
-                    className={`p-2.5 rounded-xl border text-xs font-semibold ${
+                    className={`h-full p-2.5 rounded-xl border text-xs font-semibold ${
                       paymentMethod === 'crypto'
                         ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/40 text-blue-600'
                         : 'border-slate-200 dark:border-slate-700'
