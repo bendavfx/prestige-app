@@ -1,0 +1,508 @@
+{
+  "users": [
+    {
+      "id": "user-demo-1",
+      "uuid": "PGF-8842-9014",
+      "account_number": "8842109451234567",
+      "name": "Victoria Sterling",
+      "firstname": "Victoria",
+      "lastname": "Sterling",
+      "email": "demo@prestigeglobal.com",
+      "password": "Password123!",
+      "pin": "123456",
+      "phone": "+1 (212) 555-0194",
+      "birth_date": "1991-06-14",
+      "gender": "Female",
+      "street": "450 Lexington Avenue",
+      "city": "New York",
+      "state": "NY",
+      "country": "United States of America",
+      "zipcode": "10017",
+      "isAdmin": false,
+      "status": "active",
+      "email_verified": true,
+      "two_factor_enabled": true,
+      "kyc_status": "approved",
+      "kyc_doc_type": "Passport",
+      "kyc_submitted_at": "2026-11-15T00:43:49.594Z",
+      "created_at": "2026-10-15T00:43:49.594Z"
+    },
+    {
+      "id": "user-peer-2",
+      "uuid": "PGF-4410-2938",
+      "account_number": "4410293847561209",
+      "name": "Marcus Vance",
+      "firstname": "Marcus",
+      "lastname": "Vance",
+      "email": "marcus.vance@prestigeglobal.com",
+      "password": "Password123!",
+      "pin": "654321",
+      "phone": "+44 20 7946 0821",
+      "birth_date": "1988-11-03",
+      "gender": "Male",
+      "street": "25 Cabot Square",
+      "city": "London",
+      "state": "Greater London",
+      "country": "United Kingdom",
+      "zipcode": "E14 4QZ",
+      "isAdmin": false,
+      "status": "active",
+      "email_verified": true,
+      "two_factor_enabled": false,
+      "kyc_status": "approved",
+      "created_at": "2026-09-30T00:43:49.594Z"
+    },
+    {
+      "id": "user-admin-1",
+      "uuid": "PGF-ADMIN-0001",
+      "account_number": "9900112233445566",
+      "name": "Julian Mercer",
+      "firstname": "Julian",
+      "lastname": "Mercer",
+      "email": "admin@prestigeglobal.com",
+      "password": "AdminPassword123!",
+      "pin": "000000",
+      "phone": "+1 (212) 555-0100",
+      "birth_date": "1985-03-22",
+      "gender": "Male",
+      "street": "100 Wall Street",
+      "city": "New York",
+      "state": "NY",
+      "country": "United States of America",
+      "zipcode": "10005",
+      "isAdmin": true,
+      "status": "active",
+      "email_verified": true,
+      "two_factor_enabled": true,
+      "kyc_status": "approved",
+      "created_at": "2026-08-01T00:43:49.594Z"
+    },
+    {
+      "id": "user-1795914137284",
+      "uuid": "PGF-8702-3180",
+      "account_number": "2107881922637213",
+      "name": "Zero Balance Test",
+      "firstname": "Zero",
+      "lastname": "Balance Test",
+      "email": "zerotest_1795914137@test.com",
+      "password": "Password123!",
+      "pin": "123456",
+      "phone": "",
+      "birth_date": "",
+      "gender": "Prefer not to say",
+      "street": "",
+      "city": "",
+      "state": "",
+      "country": "United States of America",
+      "zipcode": "",
+      "isAdmin": false,
+      "status": "active",
+      "email_verified": true,
+      "two_factor_enabled": false,
+      "kyc_status": "unverified",
+      "created_at": "2026-11-29T01:02:17.284Z"
+    }
+  ],
+  "balances": [
+    {
+      "userId": "user-demo-1",
+      "coin": "USD",
+      "balance": 48250
+    },
+    {
+      "userId": "user-demo-1",
+      "coin": "EUR",
+      "balance": 12400
+    },
+    {
+      "userId": "user-demo-1",
+      "coin": "GBP",
+      "balance": 6850
+    },
+    {
+      "userId": "user-demo-1",
+      "coin": "CAD",
+      "balance": 4500
+    },
+    {
+      "userId": "user-demo-1",
+      "coin": "CHF",
+      "balance": 3200
+    },
+    {
+      "userId": "user-demo-1",
+      "coin": "AED",
+      "balance": 14000
+    },
+    {
+      "userId": "user-demo-1",
+      "coin": "BTC",
+      "balance": 0.485
+    },
+    {
+      "userId": "user-demo-1",
+      "coin": "ETH",
+      "balance": 4.25
+    },
+    {
+      "userId": "user-demo-1",
+      "coin": "USDT",
+      "balance": 15600
+    },
+    {
+      "userId": "user-demo-1",
+      "coin": "SOL",
+      "balance": 38.5
+    },
+    {
+      "userId": "user-demo-1",
+      "coin": "BNB",
+      "balance": 6.4
+    },
+    {
+      "userId": "user-demo-1",
+      "coin": "XRP",
+      "balance": 2450
+    },
+    {
+      "userId": "user-demo-1",
+      "coin": "USDC",
+      "balance": 5000
+    },
+    {
+      "userId": "user-peer-2",
+      "coin": "USD",
+      "balance": 25000
+    },
+    {
+      "userId": "user-peer-2",
+      "coin": "GBP",
+      "balance": 18500
+    },
+    {
+      "userId": "user-peer-2",
+      "coin": "BTC",
+      "balance": 0.25
+    },
+    {
+      "userId": "user-admin-1",
+      "coin": "USD",
+      "balance": 250000
+    },
+    {
+      "userId": "user-admin-1",
+      "coin": "BTC",
+      "balance": 2.5
+    },
+    {
+      "userId": "user-1795914137284",
+      "coin": "USD",
+      "balance": 0
+    }
+  ],
+  "transactions": [
+    {
+      "id": "tx-1001",
+      "userId": "user-demo-1",
+      "reference": "PGF-INV-948210",
+      "type": "investment",
+      "category": "Institutional Portfolio",
+      "coin": "USD",
+      "amount": 12000,
+      "status": "successful",
+      "narration": "Subscription to Basic Crypto Plan (1.5% Daily)",
+      "admin_note": "{\"planName\":\"Basic Crypto\",\"rate\":\"1.5\",\"period\":\"Daily\",\"duration\":\"10 Days\"}",
+      "created_at": "2026-11-25T00:43:49.594Z"
+    },
+    {
+      "id": "tx-1002",
+      "userId": "user-demo-1",
+      "reference": "PGF-P2P-773120",
+      "type": "p2p_transfer_in",
+      "category": "Internal Transfer",
+      "coin": "USD",
+      "amount": 4500,
+      "status": "successful",
+      "sender_name": "Marcus Vance",
+      "recipient_name": "Victoria Sterling",
+      "account_number": "4410293847561209",
+      "narration": "Q4 Advisory Settlement",
+      "created_at": "2026-11-27T00:43:49.594Z"
+    },
+    {
+      "id": "tx-1003",
+      "userId": "user-demo-1",
+      "reference": "PGF-WIR-661945",
+      "type": "bank_transfer",
+      "category": "Bank Wire",
+      "coin": "USD",
+      "amount": 2850,
+      "status": "successful",
+      "sender_name": "Victoria Sterling",
+      "recipient_name": "Meridian Properties LLC",
+      "account_number": "0049182736",
+      "bank_name": "JPMorgan Chase",
+      "narration": "Monthly Retainer Wire",
+      "created_at": "2026-11-24T00:43:49.594Z"
+    },
+    {
+      "id": "tx-1004",
+      "userId": "user-demo-1",
+      "reference": "PGF-BTC-519034",
+      "type": "deposit",
+      "category": "Blockchain Transfer",
+      "coin": "BTC",
+      "amount": 0.25,
+      "status": "successful",
+      "to_address": "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh",
+      "narration": "Cold Vault Inbound Transfer",
+      "created_at": "2026-11-21T00:43:49.594Z"
+    },
+    {
+      "id": "tx-1005",
+      "userId": "user-demo-1",
+      "reference": "PGF-SWP-441029",
+      "type": "swap",
+      "category": "Instant Exchange",
+      "coin": "ETH",
+      "amount": 1.5,
+      "status": "successful",
+      "narration": "Swapped 5,130 USDT to 1.50 ETH",
+      "created_at": "2026-11-18T00:43:49.594Z"
+    }
+  ],
+  "cards": [
+    {
+      "id": "card-1",
+      "userId": "user-demo-1",
+      "card_type": "virtual",
+      "card_brand": "mastercard",
+      "masked_number": "5412 **** **** 4578",
+      "full_number": "5412 7589 4785 4578",
+      "cvv": "457",
+      "expiry": "08/29",
+      "holder_name": "VICTORIA STERLING",
+      "status": "active",
+      "daily_limit": 25000,
+      "online_payments": true,
+      "international_payments": true,
+      "atm_withdrawals": true,
+      "created_at": "2026-10-30T00:43:49.594Z"
+    }
+  ],
+  "vaults": [
+    {
+      "id": "vault-1",
+      "userId": "user-demo-1",
+      "name": "Zurich Reserve Fund",
+      "currency": "USD",
+      "target_amount": 50000,
+      "current_balance": 18500,
+      "created_at": "2026-11-04T00:43:49.594Z"
+    },
+    {
+      "id": "vault-2",
+      "userId": "user-demo-1",
+      "name": "European Property Escrow",
+      "currency": "EUR",
+      "target_amount": 25000,
+      "current_balance": 9200,
+      "created_at": "2026-11-14T00:43:49.594Z"
+    }
+  ],
+  "beneficiaries": [
+    {
+      "id": "ben-1",
+      "userId": "user-demo-1",
+      "name": "Meridian Properties LLC",
+      "account_number": "0049182736",
+      "bank_name": "JPMorgan Chase",
+      "created_at": "2026-11-09T00:43:49.594Z"
+    },
+    {
+      "id": "ben-2",
+      "userId": "user-demo-1",
+      "name": "Aurelia Capital Partners",
+      "account_number": "9920184722",
+      "bank_name": "Citibank NA",
+      "created_at": "2026-11-17T00:43:49.594Z"
+    }
+  ],
+  "loans": [
+    {
+      "id": "loan-1",
+      "userId": "user-demo-1",
+      "user_name": "Victoria Sterling",
+      "user_email": "demo@prestigeglobal.com",
+      "amount": 15000,
+      "repaid_amount": 5000,
+      "type": "Collateralized Credit Line",
+      "duration": 90,
+      "interest_rate": 5,
+      "reason": "Short-term liquidity bridge",
+      "status": "approved",
+      "created_at": "2026-11-11T00:43:49.594Z"
+    }
+  ],
+  "checkDeposits": [],
+  "giftCards": [],
+  "chats": [
+    {
+      "id": "chat-1",
+      "userId": "user-demo-1",
+      "user_name": "Victoria Sterling",
+      "user_email": "demo@prestigeglobal.com",
+      "sender": "admin",
+      "message": "Welcome to Prestige Global Finance Private Desk. How can our concierge team assist you today?",
+      "created_at": "2026-11-28T00:43:49.594Z"
+    }
+  ],
+  "cryptoAddresses": [
+    {
+      "coin_id": "btc",
+      "symbol": "BTC",
+      "network": "Bitcoin",
+      "address": "bc1qxy2kgdygjrsqtzq2n0yrf2493p83kkfjhx0wlh"
+    },
+    {
+      "coin_id": "eth_erc20",
+      "symbol": "ETH",
+      "network": "ERC20",
+      "address": "0x71C7656EC7ab88b098defB751B7401B5f6d8976F"
+    },
+    {
+      "coin_id": "eth_arbitrum",
+      "symbol": "ETH",
+      "network": "Arbitrum One",
+      "address": "0x71C7656EC7ab88b098defB751B7401B5f6d8976F"
+    },
+    {
+      "coin_id": "eth_base",
+      "symbol": "ETH",
+      "network": "Base",
+      "address": "0x71C7656EC7ab88b098defB751B7401B5f6d8976F"
+    },
+    {
+      "coin_id": "usdt_erc20",
+      "symbol": "USDT",
+      "network": "ERC20",
+      "address": "0x71C7656EC7ab88b098defB751B7401B5f6d8976F"
+    },
+    {
+      "coin_id": "usdt_trc20",
+      "symbol": "USDT",
+      "network": "TRC20",
+      "address": "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE"
+    },
+    {
+      "coin_id": "bnb",
+      "symbol": "BNB",
+      "network": "BEP20",
+      "address": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc"
+    },
+    {
+      "coin_id": "xrp_bep20",
+      "symbol": "XRP",
+      "network": "BEP20",
+      "address": "0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc"
+    },
+    {
+      "coin_id": "xrp_ripple",
+      "symbol": "XRP",
+      "network": "Ripple",
+      "address": "rEb8TK3gBgk5auZkwc6sHnwrGVJH8DuaLh"
+    },
+    {
+      "coin_id": "sol",
+      "symbol": "SOL",
+      "network": "Solana",
+      "address": "7xKXtg2CW87d97TXJSDpbD5jBkheTqA83TZRuJosgAsU"
+    },
+    {
+      "coin_id": "trx",
+      "symbol": "TRX",
+      "network": "TRC20",
+      "address": "TQn9Y2khEsLJW1ChVWFMSMeRDow5KcbLSE"
+    },
+    {
+      "coin_id": "usdc_erc20",
+      "symbol": "USDC",
+      "network": "ERC20",
+      "address": "0x71C7656EC7ab88b098defB751B7401B5f6d8976F"
+    },
+    {
+      "coin_id": "usdc_arbitrum",
+      "symbol": "USDC",
+      "network": "Arbitrum One",
+      "address": "0x71C7656EC7ab88b098defB751B7401B5f6d8976F"
+    },
+    {
+      "coin_id": "usdc_base",
+      "symbol": "USDC",
+      "network": "Base",
+      "address": "0x71C7656EC7ab88b098defB751B7401B5f6d8976F"
+    },
+    {
+      "coin_id": "pol",
+      "symbol": "POL",
+      "network": "Polygon",
+      "address": "0x71C7656EC7ab88b098defB751B7401B5f6d8976F"
+    },
+    {
+      "coin_id": "ton",
+      "symbol": "TON",
+      "network": "TON",
+      "address": "UQDrY5iulWs_MyWTP9JSBYX3i8J2xW3L9nN4b4T8qJ8x9L2k"
+    },
+    {
+      "coin_id": "doge",
+      "symbol": "DOGE",
+      "network": "Dogecoin",
+      "address": "DH5yaieqoZN36fDVciNyRueRGvGLR3mr7L"
+    },
+    {
+      "coin_id": "xlm",
+      "symbol": "XLM",
+      "network": "Stellar",
+      "address": "GBBM6BKZPEHWYO3E3YKREDPQXMS4VK35YLNU7NFBRI26RAN7GI5POFBB"
+    }
+  ],
+  "notifications": [
+    {
+      "id": "notif-1",
+      "userId": "user-demo-1",
+      "type": "p2p",
+      "coin": "USD",
+      "title": "P2P Transfer Received",
+      "message": "You received $4,500.00 USD from Marcus Vance.",
+      "status": "successful",
+      "read": false,
+      "timestamp": "2026-11-27T00:43:49.594Z"
+    },
+    {
+      "id": "notif-2",
+      "userId": "user-demo-1",
+      "type": "kyc",
+      "title": "Tier 3 Verification Approved",
+      "message": "Your institutional identity verification is complete. All limits unlocked.",
+      "status": "approved",
+      "read": true,
+      "timestamp": "2026-11-15T00:43:49.594Z"
+    },
+    {
+      "id": "notif-1795914137285",
+      "userId": "user-1795914137284",
+      "type": "welcome",
+      "title": "Welcome to Prestige Global Finance",
+      "message": "Your quantum-resistant vault is active with a $0.00 starting balance.",
+      "read": false,
+      "timestamp": "2026-11-29T01:02:17.285Z"
+    }
+  ],
+  "managedCoins": {},
+  "sessions": {
+    "pgf_dc776a7a417b74978756eac983abdcdec3e5b5874b812f77": "user-demo-1",
+    "pgf_470258bc7d3f8eca8cff83ed630b38364eb67afedc0712b8": "user-admin-1",
+    "pgf_8f5e6145092039d82f9444e223652a4b33363a8d1ad32000": "user-1795914137284"
+  }
+}

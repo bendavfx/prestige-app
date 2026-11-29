@@ -1,0 +1,6 @@
+{
+  "name": "Prestige Global Finance - PGF",
+  "description": "Quantum-resistant cash and cryptocurrency banking, multi-currency exchange, institutional wealth management, and instant global transfers.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
