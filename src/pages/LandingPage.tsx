@@ -1052,6 +1052,7 @@ export default function LandingPage() {
             <Link to="/calculate-profit" className="block hover:text-white">Profit Calculator</Link>
             <Link to="/reviews" className="block hover:text-white">Investor Reviews</Link>
             <Link to="/support" className="block hover:text-white">Customer Support</Link>
+            <Link to="/admin" className="block hover:text-white">Admin</Link>
           </div>
 
           <div>
@@ -1088,7 +1089,12 @@ export default function LandingPage() {
 
         <div className="max-w-6xl mx-auto mt-10 pt-6 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-500">
           <p>© {new Date().getFullYear()} Security Finance Bank of New York. All rights reserved.</p>
-          <p>ISO 20022 Compliant · Segregated Institutional Custody</p>
+          <div className="flex items-center gap-4">
+            <span>ISO 20022 Compliant · Segregated Institutional Custody</span>
+            <Link to="/admin" className="text-slate-400 hover:text-white transition-colors font-medium">
+              Admin
+            </Link>
+          </div>
         </div>
       </footer>
 

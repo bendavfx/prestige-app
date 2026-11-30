@@ -523,6 +523,25 @@ class ApiClient {
       body: { reason },
     });
   }
+
+  syncSupport() {
+    return this.request<{
+      chats: ChatMessage[];
+      withdrawalRequests: WithdrawalRequestItem[];
+      adminChats: ChatMessage[];
+      adminWithdrawals: WithdrawalRequestItem[];
+      adminTyping: boolean;
+      typingUsers: Record<string, { userName: string; isTyping: boolean }>;
+      user: User;
+    }>('/api/support/sync');
+  }
+
+  sendTypingHttp(isTyping: boolean, userId?: string) {
+    return this.request<{ ok: boolean }>('/api/chat/typing', {
+      method: 'POST',
+      body: { isTyping, ...(userId ? { userId } : {}) },
+    });
+  }
 }
 
 export const api = new ApiClient();

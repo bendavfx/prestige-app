@@ -197,7 +197,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  // Real-time WebSocket subscription bound to active authenticated user
+  // Real-time WebSocket subscription with automatic HTTP sync fallback (for Vercel serverless)
   useEffect(() => {
     if (!user) {
       if (wsRef.current) {
@@ -217,7 +217,54 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     let disposed = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let pollTimer: ReturnType<typeof setInterval> | null = null;
     let attempt = 0;
+    let wsOpen = false;
+    let lastKnownChatIds = new Set<string>();
+
+    const syncViaHttp = async () => {
+      if (disposed || wsOpen) return;
+      try {
+        const res = await api.syncSupport();
+        if (disposed || wsOpen) return;
+        setWsConnected(true);
+        if (Array.isArray(res.chats)) {
+          setChatMessages((prev) => {
+            if (prev.length > 0 && window.location.pathname !== '/support') {
+              const prevIds = new Set(prev.map((m) => m.id));
+              const newAdminMsgs = res.chats.filter(
+                (m) => m.sender === 'admin' && !prevIds.has(m.id) && !lastKnownChatIds.has(m.id)
+              );
+              if (newAdminMsgs.length > 0) {
+                setUnreadSupportCount((c) => c + newAdminMsgs.length);
+              }
+            }
+            res.chats.forEach((m) => lastKnownChatIds.add(m.id));
+            return res.chats;
+          });
+        }
+        if (Array.isArray(res.withdrawalRequests)) {
+          setWithdrawalRequests(res.withdrawalRequests);
+        }
+        setAdminTyping(Boolean(res.adminTyping));
+        if (userRef.current?.isAdmin) {
+          if (Array.isArray(res.adminChats)) setAdminChats(res.adminChats);
+          if (Array.isArray(res.adminWithdrawals)) setAdminWithdrawals(res.adminWithdrawals);
+          setTypingUsers(res.typingUsers || {});
+        }
+        if (res.user && userRef.current && res.user.kyc_status !== userRef.current.kyc_status) {
+          setUser(res.user);
+        }
+      } catch {
+        // ignore transient sync error
+      }
+    };
+
+    const startHttpFallbackPolling = () => {
+      if (pollTimer || disposed) return;
+      syncViaHttp();
+      pollTimer = setInterval(syncViaHttp, 3000);
+    };
 
     const connect = () => {
       if (disposed) return;
@@ -226,7 +273,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
       const url = `${protocol}//${window.location.host}/ws?token=${encodeURIComponent(token)}`;
-      const ws = new WebSocket(url);
+      let ws: WebSocket;
+      try {
+        ws = new WebSocket(url);
+      } catch {
+        startHttpFallbackPolling();
+        return;
+      }
       wsRef.current = ws;
 
       ws.onopen = () => {
@@ -234,7 +287,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ws.close();
           return;
         }
+        wsOpen = true;
         attempt = 0;
+        if (pollTimer) {
+          clearInterval(pollTimer);
+          pollTimer = null;
+        }
         setWsConnected(true);
         refreshSupportData();
       };
@@ -356,10 +414,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       ws.onclose = () => {
         if (disposed) return;
-        setWsConnected(false);
-        const delay = Math.min(15000, 1000 * Math.pow(2, attempt));
-        attempt += 1;
-        reconnectTimer = setTimeout(connect, delay);
+        wsOpen = false;
+        if (attempt < 2) {
+          setWsConnected(false);
+          const delay = 1500 * Math.pow(2, attempt);
+          attempt += 1;
+          reconnectTimer = setTimeout(connect, delay);
+        } else {
+          // Serverless environment (e.g. Vercel): gracefully switch to HTTP sync polling
+          startHttpFallbackPolling();
+        }
       };
 
       ws.onerror = () => {
@@ -373,6 +437,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return () => {
       disposed = true;
       if (reconnectTimer) clearTimeout(reconnectTimer);
+      if (pollTimer) clearInterval(pollTimer);
       if (wsRef.current) {
         wsRef.current.close();
         wsRef.current = null;
@@ -482,14 +547,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const sendTypingStatus = useCallback((isTyping: boolean, targetUserId?: string) => {
     const ws = wsRef.current;
-    if (!ws || ws.readyState !== WebSocket.OPEN) return;
-    ws.send(
-      JSON.stringify({
-        type: 'chat:typing',
-        isTyping,
-        ...(targetUserId ? { userId: targetUserId } : {}),
-      })
-    );
+    if (ws && ws.readyState === WebSocket.OPEN) {
+      ws.send(
+        JSON.stringify({
+          type: 'chat:typing',
+          isTyping,
+          ...(targetUserId ? { userId: targetUserId } : {}),
+        })
+      );
+      return;
+    }
+    api.sendTypingHttp(isTyping, targetUserId).catch(() => {});
   }, []);
 
   const upsertWithdrawalRequest = useCallback(

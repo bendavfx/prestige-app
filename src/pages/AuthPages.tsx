@@ -677,6 +677,7 @@ export function RegisterPage() {
           name: `${form.firstName} ${form.lastName}`.trim(),
           email: form.email,
           password: form.password,
+          pin: form.pin,
           referralCode: form.referral,
           phone: form.phone,
           birthDate: form.birthDate,
@@ -689,7 +690,6 @@ export function RegisterPage() {
         });
         if (res.token) {
           localStorage.setItem('token', res.token);
-          await api.setupPin(form.email, form.pin);
           setUser(res.user);
           await refreshBalances();
         }
