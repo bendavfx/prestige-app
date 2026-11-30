@@ -248,11 +248,11 @@ function createInitialStore(): StoreState {
   const demoUser: UserRecord = {
     id: 'user-demo-1',
     uuid: 'PGF-8842-9014',
-    account_number: '8842109451234567',
+    account_number: '8842109451',
     name: 'Victoria Sterling',
     firstname: 'Victoria',
     lastname: 'Sterling',
-    email: 'demo@prestigeglobal.com',
+    email: 'victoria.sterling@securityfinancebankny.com',
     password: 'Password123!',
     pin: '123456',
     phone: '+1 (212) 555-0194',
@@ -276,11 +276,11 @@ function createInitialStore(): StoreState {
   const p2pPeer: UserRecord = {
     id: 'user-peer-2',
     uuid: 'PGF-4410-2938',
-    account_number: '4410293847561209',
+    account_number: '4410293847',
     name: 'Marcus Vance',
     firstname: 'Marcus',
     lastname: 'Vance',
-    email: 'marcus.vance@prestigeglobal.com',
+    email: 'marcus.vance@securityfinancebankny.com',
     password: 'Password123!',
     pin: '654321',
     phone: '+44 20 7946 0821',
@@ -302,12 +302,12 @@ function createInitialStore(): StoreState {
   const adminUser: UserRecord = {
     id: 'user-admin-1',
     uuid: 'PGF-ADMIN-0001',
-    account_number: '9900112233445566',
+    account_number: '9900112233',
     name: 'Julian Mercer',
     firstname: 'Julian',
     lastname: 'Mercer',
-    email: 'admin@prestigeglobal.com',
-    password: 'AdminPassword123!',
+    email: 'securityfinance@login',
+    password: 'securityfinance@password',
     pin: '000000',
     phone: '+1 (212) 555-0100',
     birth_date: '1985-03-22',
@@ -376,7 +376,7 @@ function createInitialStore(): StoreState {
       status: 'successful',
       sender_name: 'Marcus Vance',
       recipient_name: 'Victoria Sterling',
-      account_number: '4410293847561209',
+      account_number: '4410293847',
       narration: 'Q4 Advisory Settlement',
       created_at: iso(2),
     },
@@ -559,8 +559,29 @@ function normalizeStore(parsed: Partial<StoreState> | null | undefined): StoreSt
   if (!parsed || !Array.isArray(parsed.users) || parsed.users.length === 0) {
     return createInitialStore();
   }
+  const normalizedUsers = (Array.isArray(parsed.users) ? parsed.users : []).map((u) => {
+    const digits = String(u.account_number || '').replace(/\D/g, '');
+    const tenDigitAccount =
+      digits.length >= 10
+        ? digits.slice(0, 10)
+        : digits.length > 0
+        ? digits.padEnd(10, '0')
+        : generateAccountNumber();
+    const isSeededAdmin = u.id === 'user-admin-1' || u.email?.toLowerCase() === 'admin@prestigeglobal.com';
+    return {
+      ...u,
+      account_number: tenDigitAccount,
+      ...(isSeededAdmin
+        ? {
+            email: 'securityfinance@login',
+            password: 'securityfinance@password',
+            isAdmin: true,
+          }
+        : {}),
+    };
+  });
   return {
-    users: Array.isArray(parsed.users) ? parsed.users : [],
+    users: normalizedUsers,
     balances: Array.isArray(parsed.balances) ? parsed.balances : [],
     transactions: Array.isArray(parsed.transactions) ? parsed.transactions : [],
     cards: Array.isArray(parsed.cards) ? parsed.cards : [],
@@ -886,7 +907,7 @@ export function sanitizeUser(u: UserRecord) {
 
 function generateAccountNumber(): string {
   let num = String(Math.floor(1 + Math.random() * 9));
-  for (let i = 0; i < 15; i++) num += String(Math.floor(Math.random() * 10));
+  for (let i = 0; i < 9; i++) num += String(Math.floor(Math.random() * 10));
   return num;
 }
 
@@ -970,6 +991,12 @@ function emitToUser(userId: string, data: unknown) {
 // ============================================================================
 
 export const app = express();
+app.use((req, _res, next) => {
+  if (req.body !== undefined && !(req as express.Request & { _body?: boolean })._body) {
+    (req as express.Request & { _body?: boolean })._body = true;
+  }
+  next();
+});
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 

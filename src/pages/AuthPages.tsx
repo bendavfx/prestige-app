@@ -251,20 +251,12 @@ export function LoginPage() {
     <AuthShell showcase={<LoginShowcase />} backdropImage={HERO_IMAGES.banking}>
       <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-md rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.22)] p-6 sm:p-8">
         <div className="mb-7">
-          <div className="flex items-center justify-between gap-3 mb-4">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1C3D8F] to-[#0B173B] text-white flex items-center justify-center shadow-md shadow-blue-950/20">
-              <Landmark size={22} />
-            </div>
-            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-              <ShieldCheck size={14} /> Encrypted Portal
-            </span>
+          <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-[#1C3D8F] to-[#0B173B] text-white flex items-center justify-center shadow-md shadow-blue-950/20 mb-4">
+            <Landmark size={22} />
           </div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-            Sign in to your account
+            Sign in
           </h1>
-          <p className="text-slate-500 dark:text-slate-400 text-sm mt-1">
-            Enter your email, client UUID, or 16-digit account number
-          </p>
         </div>
 
         {error && (
@@ -283,7 +275,7 @@ export function LoginPage() {
         >
           <div>
             <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-              Email or Account ID
+              Email
             </label>
             <div className="relative group">
               <Mail
@@ -291,11 +283,11 @@ export function LoginPage() {
                 className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-blue-600 transition-colors"
               />
               <input
-                type="text"
+                type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-900/80 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all"
-                placeholder="name@domain.com or SFB-..."
+                placeholder="Enter your email"
                 required
               />
             </div>
@@ -459,7 +451,7 @@ export function PinLoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-900/80 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all"
-                placeholder="name@domain.com"
+                placeholder="Enter your email"
                 required
               />
             </div>
@@ -581,7 +573,7 @@ function RegisterShowcase({
                 <div className="min-w-0">
                   <p className="text-base font-bold text-white truncate">{fullName}</p>
                   <p className="text-xs text-blue-200/85 truncate">
-                    {email || 'client@domain.com'}
+                    {email || 'Account Email'}
                   </p>
                 </div>
               </div>
@@ -803,7 +795,7 @@ export function RegisterPage() {
                         value={form.email}
                         onChange={(e) => update('email', e.target.value)}
                         className="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl text-sm focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all"
-                        placeholder="your@email.com"
+                        placeholder="Enter your email"
                         required
                       />
                     </div>
@@ -1475,7 +1467,7 @@ export function PinSetupPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-xl text-sm"
-                placeholder="your@email.com"
+                placeholder="Enter your email"
               />
             </div>
           )}
@@ -1620,13 +1612,13 @@ export function AdminPortalLogin() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-300 mb-1.5">Admin Email or ID</label>
+            <label className="block text-xs font-semibold text-slate-300 mb-1.5">Username</label>
             <input
               type="text"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-4 py-3 bg-slate-800/90 text-white border border-slate-700 rounded-xl text-sm focus:border-blue-500 focus:outline-none"
-              placeholder="admin@securityfinancebankny.com"
+              placeholder="Enter admin username"
               required
             />
           </div>
@@ -1639,7 +1631,7 @@ export function AdminPortalLogin() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full px-4 py-3 bg-slate-800/90 border border-slate-700 rounded-xl text-sm focus:border-blue-500 focus:outline-none pr-10 text-white"
-                placeholder="••••••••"
+                placeholder="Enter admin password"
                 required
               />
               <button

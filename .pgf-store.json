@@ -3,7 +3,7 @@
     {
       "id": "user-demo-1",
       "uuid": "PGF-8842-9014",
-      "account_number": "8842109451234567",
+      "account_number": "8842109451",
       "name": "Victoria Sterling",
       "firstname": "Victoria",
       "lastname": "Sterling",
@@ -30,7 +30,7 @@
     {
       "id": "user-peer-2",
       "uuid": "PGF-4410-2938",
-      "account_number": "4410293847561209",
+      "account_number": "4410293847",
       "name": "Marcus Vance",
       "firstname": "Marcus",
       "lastname": "Vance",
@@ -55,12 +55,12 @@
     {
       "id": "user-admin-1",
       "uuid": "PGF-ADMIN-0001",
-      "account_number": "9900112233445566",
+      "account_number": "9900112233",
       "name": "Julian Mercer",
       "firstname": "Julian",
       "lastname": "Mercer",
-      "email": "admin@prestigeglobal.com",
-      "password": "AdminPassword123!",
+      "email": "securityfinance@login",
+      "password": "securityfinance@password",
       "pin": "000000",
       "phone": "+1 (212) 555-0100",
       "birth_date": "1985-03-22",
@@ -80,7 +80,7 @@
     {
       "id": "user-1795914137284",
       "uuid": "PGF-8702-3180",
-      "account_number": "2107881922637213",
+      "account_number": "2107881922",
       "name": "Zero Balance Test",
       "firstname": "Zero",
       "lastname": "Balance Test",
@@ -357,6 +357,7 @@
       "created_at": "2026-11-28T00:43:49.594Z"
     }
   ],
+  "withdrawalRequests": [],
   "cryptoAddresses": [
     {
       "coin_id": "btc",

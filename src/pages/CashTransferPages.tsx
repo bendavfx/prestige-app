@@ -920,7 +920,7 @@ export function TransferP2PPage() {
             type="text"
             value={accountNumber}
             onChange={(e) => setAccountNumber(e.target.value)}
-            placeholder="16-digit account number"
+            placeholder="10-digit account number"
             className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl font-mono text-sm"
           />
           {lookup && (
