@@ -42,7 +42,7 @@ export function LoanPage() {
         <div className="relative overflow-hidden rounded-3xl p-6 text-white shadow-2xl shadow-blue-950/25 border border-blue-400/20 bg-gradient-to-br from-[#1C3D8F] via-[#102359] to-[#09122E]">
           <SapphireWavePattern />
           <div className="relative z-10">
-            <p className="text-xs uppercase tracking-widest text-blue-300 font-semibold">Prestige Credit Desk</p>
+            <p className="text-xs uppercase tracking-widest text-blue-300 font-semibold">Security Finance Credit Desk</p>
             <h2 className="text-2xl font-bold mt-1">Instant Credit Up to $500,000</h2>
             <p className="text-xs text-slate-300 mt-2 leading-relaxed">
               Access low-interest personal lines, crypto-collateralized liquidity, or corporate bridge financing at a flat 5% institutional rate with instant settlement upon approval.

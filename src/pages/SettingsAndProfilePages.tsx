@@ -492,7 +492,7 @@ export function SecuritySettingsPage() {
           >
             <div className="flex items-center justify-between">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-blue-600 dark:text-blue-400">
-                Prestige Secure Enclave
+                Security Finance Secure Enclave
               </span>
               <button
                 type="button"
@@ -542,7 +542,7 @@ export function SecuritySettingsPage() {
                   : biometricModal.phase === 'matching'
                   ? 'Validating cryptographic device enclave key...'
                   : biometricModal.intent === 'enable'
-                  ? 'Biometric layer bound to your Prestige account'
+                  ? 'Biometric layer bound to your Security Finance account'
                   : 'Hardware biometric check completed'}
               </p>
             </div>
@@ -751,7 +751,7 @@ export function ProfilePage() {
 
   const rows = [
     { label: 'Full Legal Name', value: user?.name || '—' },
-    { label: 'Prestige Account Number', value: user?.account_number || '—', mono: true },
+    { label: 'SFBNY Account Number', value: user?.account_number || '—', mono: true },
     { label: 'Client UUID', value: user?.uuid || '—', mono: true },
     { label: 'Email Address', value: user?.email || '—' },
     { label: 'Phone Number', value: user?.phone || 'Not provided' },

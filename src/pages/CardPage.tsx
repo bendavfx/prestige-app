@@ -174,7 +174,7 @@ export function CardPage() {
             <ArrowLeft size={18} />
           </button>
           <div>
-            <h1 className="font-bold text-lg text-slate-900 dark:text-white">Prestige Cards</h1>
+            <h1 className="font-bold text-lg text-slate-900 dark:text-white">Security Finance Cards</h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">Virtual &amp; Physical Institutional Debit</p>
           </div>
         </div>
@@ -224,7 +224,7 @@ export function CardPage() {
               <CreditCard size={28} />
             </div>
             <div>
-              <h2 className="font-bold text-lg text-slate-900 dark:text-white">No Prestige Card Yet</h2>
+              <h2 className="font-bold text-lg text-slate-900 dark:text-white">No Card Issued Yet</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-sm mx-auto leading-relaxed">
                 Issue an instant virtual card for global online settlements or order an embossed metal physical card.
               </p>
@@ -292,7 +292,7 @@ export function CardPage() {
                       <div className="flex items-start justify-between relative z-10">
                         <div>
                           <p className="text-[10px] uppercase tracking-[0.22em] text-blue-200/90 font-semibold">
-                            Prestige Global Finance
+                            Security Finance Bank of New York
                           </p>
                           <p className="text-xs font-medium text-white/85 mt-0.5 capitalize">
                             {activeCard.card_type} Private Debit
@@ -319,7 +319,7 @@ export function CardPage() {
                           <div className="min-w-0">
                             <p className="text-[9px] text-slate-300/80 uppercase tracking-widest">Cardholder</p>
                             <p className="font-semibold tracking-[0.12em] uppercase text-white/95 truncate mt-0.5">
-                              {activeCard.holder_name || user?.name || 'PRESTIGE CLIENT'}
+                              {activeCard.holder_name || user?.name || 'CARDHOLDER'}
                             </p>
                           </div>
                           <div className="text-right shrink-0">
@@ -379,7 +379,7 @@ export function CardPage() {
                         </div>
 
                         <p className="text-[10px] text-slate-300/80 leading-relaxed">
-                          Issued by Prestige Global Finance N.A. Subject to Institutional Cardholder Agreement. 24/7 Private Desk: +1 (800) 555-0194.
+                          Issued by Security Finance Bank of New York N.A. Subject to Institutional Cardholder Agreement. 24/7 Private Desk: +1 (800) 555-0194.
                         </p>
                       </div>
 
@@ -576,7 +576,7 @@ export function CardPage() {
           >
             <div className="flex items-center justify-between mb-5">
               <div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Issue Prestige Card</h3>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Issue Security Finance Card</h3>
                 <p className="text-xs text-slate-500">Select tier, network brand, and settlement method</p>
               </div>
               <button

@@ -155,7 +155,7 @@ export default function SupportPage() {
           userId: 'guest',
           sender: 'admin',
           message:
-            'Please sign in to your Prestige Global Finance account to connect to live agent chat, or reach us at support@prestigeglobal.com and +1 (800) 555-0194.',
+            'Please sign in to your Security Finance Bank of New York account to connect to live agent chat, or reach us at support@securityfinancebankny.com and +1 (800) 555-0194.',
           created_at: new Date().toISOString(),
         },
       ]);
@@ -231,7 +231,7 @@ export default function SupportPage() {
               </div>
               <div className="min-w-0">
                 <p className="font-semibold text-sm text-white truncate">
-                  Prestige Settlement Agent
+                  Security Finance Settlement Agent
                 </p>
                 <p className="text-xs text-blue-100/80 truncate">
                   {adminTyping
@@ -436,7 +436,7 @@ export default function SupportPage() {
               <div className="relative z-10 space-y-3">
                 <h2 className="font-bold text-base text-white">Sign In for Live History</h2>
                 <p className="text-xs text-blue-100/80 leading-relaxed">
-                  Signing in links your live chat directly to your Prestige Global Finance account so an agent can clear withdrawals and KYC records.
+                  Signing in links your live chat directly to your Security Finance Bank of New York account so an agent can clear withdrawals and KYC records.
                 </p>
                 <Link
                   to="/login"
@@ -509,10 +509,10 @@ export default function SupportPage() {
                 <div className="min-w-0">
                   <p className="font-medium text-slate-900 dark:text-white">Email Desk</p>
                   <a
-                    href="mailto:support@prestigeglobal.com"
+                    href="mailto:support@securityfinancebankny.com"
                     className="text-slate-500 dark:text-slate-400 hover:text-blue-600 truncate block"
                   >
-                    support@prestigeglobal.com
+                    support@securityfinancebankny.com
                   </a>
                 </div>
               </div>

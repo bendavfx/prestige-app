@@ -37,7 +37,7 @@ import {
 } from '../components/BrandAssets';
 
 function TypewriterBrandTitle() {
-  const fullText = 'Prestige Global Finance';
+  const fullText = 'Security Finance Bank of New York';
   const [count, setCount] = useState(() => {
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return fullText.length;
@@ -245,7 +245,7 @@ const WHY_CHOOSE_ITEMS = [
 
 const FAQ_ITEMS = [
   {
-    q: 'What is Prestige Global Finance?',
+    q: 'What is Security Finance Bank of New York?',
     a: 'Multi-currency private banking and digital asset custody platform supporting fiat and blockchain settlements with zero internal P2P transfer fees.',
   },
   {
@@ -534,7 +534,7 @@ export default function LandingPage() {
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <ScrollReveal>
             <h2 className="text-3xl font-bold text-center text-slate-900 mb-8">
-              About Prestige Global Finance
+              About Security Finance Bank of New York
             </h2>
           </ScrollReveal>
 
@@ -546,7 +546,7 @@ export default function LandingPage() {
               </div>
               <div className="p-6 space-y-4 text-slate-600 text-sm md:text-base leading-relaxed">
                 <p>
-                  Prestige Global Finance is a premier, high-technology financial institution operating across Canada, the United Kingdom, Australia, and Singapore. We are built at the intersection of digital innovation and institutional wealth expertise.
+                  Security Finance Bank of New York is a premier, high-technology financial institution operating across New York, Canada, the United Kingdom, Australia, and Singapore. We are built at the intersection of digital innovation and institutional wealth expertise.
                 </p>
                 <p>
                   At the core of our platform is a mission to make high-yield investment portfolios, borderless multi-currency accounts, and encrypted digital asset custody accessible to clients worldwide.
@@ -558,7 +558,7 @@ export default function LandingPage() {
                       <strong className="text-slate-800">Personal Loans & Credit Facilities:</strong> Flexible personal and crypto-backed credit lines up to $500,000 with repayment periods up to 180 days at a flat 5% rate.
                     </p>
                     <p>
-                      <strong className="text-slate-800">Payment Ecosystem:</strong> Seamless funding and payouts across Bank Wire, Prestige P2P, PayPal, Cash App, Bitcoin, Ethereum, USDT, and Solana with military-grade AES-256 encryption.
+                      <strong className="text-slate-800">Payment Ecosystem:</strong> Seamless funding and payouts across Bank Wire, Security Finance P2P, PayPal, Cash App, Bitcoin, Ethereum, USDT, and Solana with military-grade AES-256 encryption.
                     </p>
                     <p>
                       <strong className="text-slate-800">Security & Compliance:</strong> Multi-factor authentication, 6-digit PIN authorization, KYC Tier 3 verification, and segregated institutional custody.
@@ -580,7 +580,7 @@ export default function LandingPage() {
           <div className="mt-5 space-y-3">
             {[
               {
-                title: 'PRESTIGE GLOBAL FINANCE CARD',
+                title: 'SECURITY FINANCE BANK OF NEW YORK CARD',
                 content: (
                   <div className="p-6 bg-white border border-t-0 border-slate-200 rounded-b-xl">
                     <div className="flex flex-col items-center mb-5 py-2">
@@ -629,7 +629,7 @@ export default function LandingPage() {
                                 <div className="relative z-10 flex justify-between items-start gap-2">
                                   <div>
                                     <p className="text-[10px] uppercase tracking-[0.2em] text-blue-200/90 font-semibold">
-                                      Prestige Global Finance
+                                      Security Finance Bank of New York
                                     </p>
                                     <p className="text-[11px] text-white/80 font-medium">Private Institutional Debit</p>
                                   </div>
@@ -693,7 +693,7 @@ export default function LandingPage() {
                                     </div>
                                   </div>
                                   <p className="text-[10px] text-slate-300/80 leading-relaxed">
-                                    Issued by Prestige Global Finance N.A. Multi-currency institutional settlement card.
+                                    Issued by Security Finance Bank of New York N.A. Multi-currency institutional settlement card.
                                   </p>
                                 </div>
                                 <div className="px-5 flex justify-between items-center text-[10px] font-mono text-blue-200/75">
@@ -707,7 +707,7 @@ export default function LandingPage() {
                       </div>
                     </div>
                     <p className="text-slate-600 text-sm leading-relaxed text-center max-w-xl mx-auto">
-                      Spend directly from your Prestige multi-currency or crypto credit balance anywhere Mastercard is accepted—click the card to flip and inspect security details.
+                      Spend directly from your Security Finance Bank of New York multi-currency or crypto credit balance anywhere Mastercard is accepted—click the card to flip and inspect security details.
                     </p>
                   </div>
                 ),
@@ -730,7 +730,7 @@ export default function LandingPage() {
                       Our institutional digital exchange enables instant conversion between major fiat currencies and leading digital assets with transparent spreads and deep order-book liquidity.
                     </p>
                     <p>
-                      Zero internal fees apply on Prestige P2P settlements and dedicated savings vault allocations.
+                      Zero internal fees apply on Security Finance P2P settlements and dedicated savings vault allocations.
                     </p>
                   </div>
                 ),
@@ -882,7 +882,7 @@ export default function LandingPage() {
               Institutional Standards
             </h2>
             <p className="text-center text-slate-600 max-w-2xl mx-auto mb-12 text-sm">
-              At Prestige Global Finance, we engineer institutional-grade custody, cross-border liquidity, and transparent reporting.
+              At Security Finance Bank of New York, we engineer institutional-grade custody, cross-border liquidity, and transparent reporting.
             </p>
           </ScrollReveal>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1036,7 +1036,7 @@ export default function LandingPage() {
             </p>
             <div className="flex flex-wrap gap-4 text-xs text-slate-400">
               <span className="flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5" /> support@prestigeglobal.com
+                <Mail className="w-3.5 h-3.5" /> support@securityfinancebankny.com
               </span>
               <span className="flex items-center gap-1.5">
                 <Phone className="w-3.5 h-3.5" /> +1 (800) 555-0194
@@ -1087,7 +1087,7 @@ export default function LandingPage() {
         </div>
 
         <div className="max-w-6xl mx-auto mt-10 pt-6 border-t border-slate-800 flex flex-col sm:flex-row justify-between items-center gap-4 text-xs text-slate-500">
-          <p>© {new Date().getFullYear()} Prestige Global Finance. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Security Finance Bank of New York. All rights reserved.</p>
           <p>ISO 20022 Compliant · Segregated Institutional Custody</p>
         </div>
       </footer>

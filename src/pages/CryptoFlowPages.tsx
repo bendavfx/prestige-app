@@ -722,7 +722,7 @@ export function BuyCryptoPage() {
         <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-sm rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_8px_24px_-12px_rgba(15,23,42,0.12)] p-4 space-y-2.5">
           <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">Payment Channel</p>
           {[
-            { id: 'cash_wallet', label: `Prestige ${fiatCurrency} Cash Balance`, badge: 'Instant' },
+            { id: 'cash_wallet', label: `SFBNY ${fiatCurrency} Cash Balance`, badge: 'Instant' },
             { id: 'coinbase', label: 'Coinbase Pay', brand: 'coinbase' as const },
             { id: 'binance', label: 'Binance Pay', brand: 'binance' as const },
             { id: 'metamask', label: 'MetaMask Direct', brand: 'metamask' as const },

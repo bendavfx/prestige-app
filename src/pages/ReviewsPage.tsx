@@ -27,7 +27,7 @@ export default function ReviewsPage() {
             Client Reviews
           </h1>
           <p className="text-slate-500 dark:text-slate-400 max-w-2xl mx-auto text-sm sm:text-base">
-            Feedback from private wealth, corporate treasury, and cross-border banking clients using Prestige Global Finance.
+            Feedback from private wealth, corporate treasury, and cross-border banking clients using Security Finance Bank of New York.
           </p>
         </div>
 

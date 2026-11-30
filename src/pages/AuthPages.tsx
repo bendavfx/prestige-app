@@ -106,7 +106,7 @@ function AuthShell({
         </div>
 
         <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pt-6 border-t border-white/10 text-xs text-blue-200/75">
-          <span>Prestige Global Finance N.A.</span>
+          <span>Security Finance Bank of New York N.A.</span>
           <span>256-Bit TLS · Segregated Client Custody</span>
         </div>
       </aside>
@@ -295,7 +295,7 @@ export function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 className="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-900/80 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:border-blue-600 focus:ring-4 focus:ring-blue-500/10 focus:outline-none transition-all"
-                placeholder="name@domain.com or PGF-..."
+                placeholder="name@domain.com or SFB-..."
                 required
               />
             </div>
@@ -368,7 +368,7 @@ export function LoginPage() {
         </form>
 
         <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-          <span>New to Prestige Global Finance?</span>
+          <span>New to Security Finance Bank of New York?</span>
           <Link
             to="/register"
             className="text-blue-600 dark:text-blue-400 font-semibold hover:underline whitespace-nowrap"
@@ -1170,7 +1170,7 @@ export function RegisterPage() {
             <div>
               <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Account Provisioned</h2>
               <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 max-w-sm mx-auto leading-relaxed">
-                Welcome, <span className="font-semibold text-slate-900 dark:text-white">{form.firstName} {form.lastName}</span>. Your Prestige Global Finance account is active with a <span className="font-semibold tabular-nums">$0.00</span> starting balance.
+                Welcome, <span className="font-semibold text-slate-900 dark:text-white">{form.firstName} {form.lastName}</span>. Your Security Finance Bank of New York account is active with a <span className="font-semibold tabular-nums">$0.00</span> starting balance.
               </p>
             </div>
             <button
@@ -1290,7 +1290,7 @@ export function AdminRegisterPage() {
               value={form.email}
               onChange={(e) => setForm((p) => ({ ...p, email: e.target.value }))}
               className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:border-blue-600 focus:outline-none"
-              placeholder="officer@prestigeglobal.com"
+              placeholder="officer@securityfinancebankny.com"
             />
           </div>
           <div>
@@ -1360,7 +1360,7 @@ export function VerifyEmailPage() {
         </div>
         <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">Verify Your Email</h1>
         <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
-          Confirm your Prestige Global Finance inbox address
+          Confirm your Security Finance Bank of New York inbox address
         </p>
 
         {done ? (
@@ -1626,7 +1626,7 @@ export function AdminPortalLogin() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="w-full px-4 py-3 bg-slate-800/90 text-white border border-slate-700 rounded-xl text-sm focus:border-blue-500 focus:outline-none"
-              placeholder="admin@prestigeglobal.com"
+              placeholder="admin@securityfinancebankny.com"
               required
             />
           </div>

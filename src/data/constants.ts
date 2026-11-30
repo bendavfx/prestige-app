@@ -229,7 +229,7 @@ export function generateGlobalReviews() {
   ];
   const quotes: Record<string, string[]> = {
     en: [
-      'Consistent reporting and dependable fixed-income allocations since moving our corporate reserve to Prestige.',
+      'Consistent reporting and dependable fixed-income allocations since moving our corporate reserve to Security Finance Bank of New York.',
       'Settlement support verified our international wire promptly and kept full documentation in our statement ledger.',
       'The private desk responds clearly on complex multi-currency treasury questions without unnecessary delays.',
       'Having USD, EUR, GBP, and BTC custody under one audited statement format simplifies quarterly accounting.',

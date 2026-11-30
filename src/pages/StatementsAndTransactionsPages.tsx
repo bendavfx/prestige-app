@@ -186,7 +186,7 @@ export function StatementsPage() {
             <div className="pt-4 border-t border-slate-200 dark:border-slate-800 flex items-center gap-2 text-[11px] text-slate-500">
               <ShieldCheck size={15} className="text-blue-600 shrink-0" />
               <span>
-                Certified electronic statement issued by Prestige Global Finance N.A. Any discrepancy must be reported within 30 days.
+                Certified electronic statement issued by Security Finance Bank of New York N.A. Any discrepancy must be reported within 30 days.
               </span>
             </div>
           </div>

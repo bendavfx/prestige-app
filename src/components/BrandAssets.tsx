@@ -27,18 +27,23 @@ export function BrandLogo({
           fill={light ? '#FFFFFF' : '#0F172A'}
         />
         <path
-          d="M11 25V11H19.5C22.5376 11 25 13.4624 25 16.5C25 19.5376 22.5376 22 19.5 22H14.5V25H11Z"
-          fill={light ? '#0F172A' : '#FFFFFF'}
+          d="M18 7.5L26.5 11.2V17.4C26.5 22.8 22.9 27.1 18 28.8C13.1 27.1 9.5 22.8 9.5 17.4V11.2L18 7.5Z"
+          stroke={light ? '#0F172A' : '#FFFFFF'}
+          strokeWidth="2.1"
+          fill="none"
         />
-        <circle cx="19.2" cy="16.5" r="2.2" fill="#2563EB" />
+        <path
+          d="M14.2 15.2C14.2 13.7 15.6 12.8 18 12.8C20.2 12.8 21.6 13.6 21.8 14.9H19.4C19.2 14.4 18.7 14.2 18 14.2C17 14.2 16.5 14.5 16.5 15.1C16.5 15.7 17.1 16 18.6 16.3C20.9 16.8 22.1 17.6 22.1 19.3C22.1 21 20.6 22 18 22C15.5 22 14 21 13.8 19.5H16.2C16.4 20.2 17.1 20.5 18 20.5C19.1 20.5 19.7 20.1 19.7 19.5C19.7 18.8 19.1 18.5 17.6 18.2C15.4 17.7 14.2 16.9 14.2 15.2Z"
+          fill="#2563EB"
+        />
       </svg>
       {showWordmark && (
         <span
-          className={`font-display font-bold tracking-tight text-base sm:text-lg whitespace-nowrap ${
+          className={`font-display font-bold tracking-tight text-sm sm:text-base whitespace-nowrap truncate max-w-[200px] sm:max-w-none ${
             light ? 'text-white' : 'text-slate-900 dark:text-white'
           }`}
         >
-          Prestige Global Finance
+          Security Finance Bank of New York
         </span>
       )}
     </div>

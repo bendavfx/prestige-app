@@ -112,7 +112,7 @@ export function InvestPage() {
               <ArrowRight size={18} className="text-slate-400 group-hover:text-blue-600 shrink-0" />
             </div>
             <h3 className="font-bold text-base text-slate-900 dark:text-white">Profit Calculator</h3>
-            <p className="text-xs text-slate-500 mt-1">Model projected ROI across all Prestige institutional plans.</p>
+            <p className="text-xs text-slate-500 mt-1">Model projected ROI across all Security Finance institutional plans.</p>
           </button>
         </div>
       </div>

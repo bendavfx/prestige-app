@@ -144,10 +144,10 @@ export function SendChoiceModal() {
               </div>
               <div>
                 <div className="flex items-center gap-2">
-                  <h4 className="font-bold text-slate-900 dark:text-white text-sm">Prestige P2P Transfer</h4>
+                  <h4 className="font-bold text-slate-900 dark:text-white text-sm">Security Finance P2P Transfer</h4>
                   <span className="text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-400">Instant</span>
                 </div>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Transfer by Prestige Account Number (Zero Fee)</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Transfer by Account Number (Zero Fee)</p>
               </div>
             </div>
             <ArrowRight size={16} className="text-slate-900 dark:text-white" />
@@ -306,7 +306,7 @@ export function CardSuccessModal() {
         <div className="w-20 h-20 rounded-full bg-emerald-100 dark:bg-emerald-950/60 flex items-center justify-center mx-auto mb-5">
           <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" size={44} />
         </div>
-        <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Prestige Card Issued</h3>
+        <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">Security Finance Card Issued</h3>
         <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
           Your new institutional debit card is active and ready for global settlements.
         </p>
@@ -411,7 +411,7 @@ export function TransactionDetailModal({
 
         <div className="flex items-center gap-2 p-2.5 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 text-slate-500 text-[11px]">
           <ShieldCheck size={14} className="shrink-0" />
-          <p>Prestige Global Finance verified electronic record. Stored in institutional ledger.</p>
+          <p>Security Finance Bank of New York verified electronic record. Stored in institutional ledger.</p>
         </div>
 
         <div className="flex items-center gap-2">

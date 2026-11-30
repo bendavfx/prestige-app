@@ -536,7 +536,7 @@ function createInitialStore(): StoreState {
       user_name: demoUser.name,
       user_email: demoUser.email,
       sender: 'admin',
-      message: 'Welcome to Prestige Global Finance Private Desk. How can our concierge team assist you today?',
+      message: 'Welcome to Security Finance Bank of New York Private Desk. How can our concierge team assist you today?',
       created_at: iso(1),
     },
   ];
@@ -774,8 +774,8 @@ app.post('/api/auth/register', (req, res) => {
     id: `notif-${Date.now()}`,
     userId: newUser.id,
     type: 'welcome',
-    title: 'Welcome to Prestige Global Finance',
-    message: 'Your Prestige Global Finance account is active with a $0.00 starting balance.',
+    title: 'Welcome to Security Finance Bank of New York',
+    message: 'Your Security Finance Bank of New York account is active with a $0.00 starting balance.',
     read: false,
     timestamp: new Date().toISOString(),
   });
@@ -790,8 +790,8 @@ app.post('/api/auth/admin-register', (req, res) => {
   if (!name || !email || !password) {
     return res.status(400).json({ error: 'All fields are required' });
   }
-  if (adminCode && adminCode !== 'PGF-ADMIN-2026' && adminCode !== 'PRESTIGE-ADMIN') {
-    return res.status(403).json({ error: 'Invalid admin authorization code (Use PGF-ADMIN-2026)' });
+  if (adminCode && adminCode !== 'SFBNY-ADMIN-2026' && adminCode !== 'PGF-ADMIN-2026' && adminCode !== 'PRESTIGE-ADMIN') {
+    return res.status(403).json({ error: 'Invalid admin authorization code (Use SFBNY-ADMIN-2026)' });
   }
   if (store.users.some((u) => u.email.toLowerCase() === String(email).toLowerCase())) {
     return res.status(400).json({ error: 'Email already registered' });
@@ -1185,7 +1185,7 @@ app.get('/api/wallet/lookup-account', requireAuth, (req, res) => {
   const accountNumber = String(req.query.accountNumber || '').trim();
   const target = store.users.find((u) => u.account_number === accountNumber || u.uuid === accountNumber);
   if (!target) {
-    return res.status(404).json({ error: 'No Prestige Global Finance account found for that number' });
+    return res.status(404).json({ error: 'No Security Finance Bank of New York account found for that number' });
   }
   res.json({
     id: target.id,
@@ -1201,7 +1201,7 @@ app.post('/api/wallet/send-p2p', requireAuth, requireVerifiedKYC, (_req, res) =>
 
 app.post('/api/wallet/send-p2p-legacy-disabled', requireAuth, (req, res) => {
   const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
-  const { accountNumber, amount, currency = 'USD', narration = 'Prestige P2P Transfer', pin } = req.body || {};
+  const { accountNumber, amount, currency = 'USD', narration = 'Security Finance P2P Transfer', pin } = req.body || {};
   if (String(pin) !== user.pin) return res.status(400).json({ error: 'Incorrect 6-digit security PIN' });
   const amt = parseFloat(amount);
   if (!amt || amt <= 0) return res.status(400).json({ error: 'Invalid transfer amount' });
@@ -1612,9 +1612,9 @@ app.get('/api/wallet/statement', requireAuth, (req, res) => {
     .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   const usdBal = getBalance(user.id, 'USD');
   res.json({
-    bankName: 'PRESTIGE GLOBAL FINANCE',
+    bankName: 'SECURITY FINANCE BANK OF NEW YORK',
     bankAddress: '100 Wall Street, Financial District, New York, NY 10005',
-    bankPhone: '1-800-PRESTIGE',
+    bankPhone: '1-800-555-0194',
     accountHolder: user.name,
     accountNumber: user.account_number,
     accountType: 'Quantum Institutional Checking & Multi-Currency Vault',
@@ -2260,7 +2260,7 @@ async function startServer() {
   attachWebSocketServer(httpServer);
 
   httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`Prestige Global Finance running at http://0.0.0.0:${PORT}`);
+    console.log(`Security Finance Bank of New York running at http://0.0.0.0:${PORT}`);
   });
 }
 

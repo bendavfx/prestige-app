@@ -91,11 +91,11 @@ export function DepositCashPage() {
   };
 
   const wireDetails = [
-    { label: 'Beneficiary Name', value: user?.name || 'Prestige Client' },
-    { label: 'Prestige Account No', value: user?.account_number || '8842109451234567' },
+    { label: 'Beneficiary Name', value: user?.name || 'Account Holder' },
+    { label: 'SFBNY Account No', value: user?.account_number || '8842109451234567' },
     { label: 'ACH / Wire Routing', value: '021000021' },
-    { label: 'SWIFT / BIC Code', value: 'PGFINUS33XXX' },
-    { label: 'Correspondent Bank', value: 'Prestige Institutional Clearing, 100 Wall St, NY' },
+    { label: 'SWIFT / BIC Code', value: 'SFBNUS33XXX' },
+    { label: 'Correspondent Bank', value: 'Security Finance Bank of New York, 100 Wall St, NY' },
   ];
 
   return (
@@ -139,7 +139,7 @@ export function DepositCashPage() {
             <div>
               <h2 className="font-bold text-base">Direct Wire &amp; ACH Instructions</h2>
               <p className="text-xs text-slate-500 mt-1">
-                Transfer funds from any domestic or international bank into your dedicated Prestige vault.
+                Transfer funds from any domestic or international bank into your dedicated Security Finance Bank of New York vault.
               </p>
             </div>
             <div className="space-y-3">
@@ -903,7 +903,7 @@ export function TransferP2PPage() {
           <ArrowLeft size={18} />
         </button>
         <div>
-          <h1 className="font-bold text-lg leading-tight">Prestige P2P Transfer</h1>
+          <h1 className="font-bold text-lg leading-tight">Security Finance P2P Transfer</h1>
           <p className="text-xs text-slate-500">Zero-fee instant account-to-account transfer</p>
         </div>
       </div>
@@ -915,18 +915,18 @@ export function TransferP2PPage() {
           <>
 
         <div>
-          <label className="block text-sm font-medium mb-1.5">Recipient Prestige Account No</label>
+          <label className="block text-sm font-medium mb-1.5">Recipient SFBNY Account No</label>
           <input
             type="text"
             value={accountNumber}
             onChange={(e) => setAccountNumber(e.target.value)}
-            placeholder="16-digit Prestige account number"
+            placeholder="16-digit account number"
             className="w-full px-4 py-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl font-mono text-sm"
           />
           {lookup && (
             <div className="mt-2 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 flex items-center gap-2 text-emerald-700 dark:text-emerald-400 text-xs font-semibold">
               <UserCheck size={16} />
-              <span>Verified: {lookup.name} ({lookup.country || 'Prestige Client'})</span>
+              <span>Verified: {lookup.name} ({lookup.country || 'Verified Client'})</span>
             </div>
           )}
           {lookupErr && accountNumber.length >= 10 && (
@@ -979,7 +979,7 @@ export function TransferP2PPage() {
         </div>
 
         <WithdrawalAgentPanel
-          method="Prestige P2P Transfer"
+          method="Security Finance P2P Transfer"
           currency={currency}
           amount={amount}
           destination={lookup ? `${lookup.name} (${accountNumber})` : accountNumber}
