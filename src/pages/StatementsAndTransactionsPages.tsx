@@ -207,13 +207,15 @@ export function TransactionsPage() {
   useEffect(() => {
     api
       .getTransactions()
-      .then(setTransactions)
+      .then((txs) => setTransactions(Array.isArray(txs) ? txs : []))
+      .catch(() => setTransactions([]))
       .finally(() => setLoading(false));
   }, []);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return transactions.filter((tx) => {
+    const safeTxs = Array.isArray(transactions) ? transactions : [];
+    return safeTxs.filter((tx) => {
       if (filter === 'credits' && isDebitTx(tx.type)) return false;
       if (filter === 'debits' && !isDebitTx(tx.type)) return false;
       if (filter === 'p2p' && !tx.type.includes('p2p')) return false;

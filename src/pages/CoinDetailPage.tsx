@@ -24,7 +24,10 @@ export default function CoinDetailPage() {
   const usdValue = balance * price;
 
   useEffect(() => {
-    api.getTransactions(coin.symbol).then(setTxs).catch(() => {});
+    api
+      .getTransactions(coin.symbol)
+      .then((list) => setTxs(Array.isArray(list) ? list : []))
+      .catch(() => setTxs([]));
   }, [coin.symbol]);
 
   return (

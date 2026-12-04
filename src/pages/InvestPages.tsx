@@ -463,7 +463,11 @@ export function MyInvestmentsPage() {
   useEffect(() => {
     api
       .getTransactions()
-      .then((txs) => setInvestments(txs.filter((t) => t.type === 'investment')))
+      .then((txs) => {
+        const list = Array.isArray(txs) ? txs : [];
+        setInvestments(list.filter((t) => t.type === 'investment'));
+      })
+      .catch(() => setInvestments([]))
       .finally(() => setLoading(false));
   }, []);
 

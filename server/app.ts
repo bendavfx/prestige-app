@@ -203,6 +203,7 @@ export interface StoreState {
   notifications: NotificationRecord[];
   managedCoins: Record<string, Record<string, boolean>>;
   sessions: Record<string, string>;
+  systemSigningKey?: string;
 }
 
 const DEFAULT_CRYPTO_ADDRESSES: CryptoAddressRecord[] = [
@@ -598,13 +599,14 @@ function normalizeStore(parsed: Partial<StoreState> | null | undefined): StoreSt
     notifications: Array.isArray(parsed.notifications) ? parsed.notifications : [],
     managedCoins: parsed.managedCoins && typeof parsed.managedCoins === 'object' ? parsed.managedCoins : {},
     sessions: parsed.sessions && typeof parsed.sessions === 'object' ? parsed.sessions : {},
+    systemSigningKey: typeof parsed.systemSigningKey === 'string' && parsed.systemSigningKey ? parsed.systemSigningKey : undefined,
   };
 }
 
 // ============================================================================
 // Multi-Environment Persistent Storage Engine
 // Supports:
-//  1) PostgreSQL (DATABASE_URL / POSTGRES_URL / POSTGRES_PRISMA_URL) — Vercel/Neon/Supabase
+//  1) PostgreSQL (DATABASE_URL / POSTGRES_URL / NEON_DATABASE_URL / etc.)
 //  2) Upstash Redis / Vercel KV REST API (KV_REST_API_URL / UPSTASH_REDIS_REST_URL)
 //  3) Local JSON file (.pgf-store.json or /tmp/.pgf-store.json fallback on serverless)
 // ============================================================================
@@ -614,6 +616,9 @@ const PG_URL =
   process.env.POSTGRES_URL ||
   process.env.POSTGRES_PRISMA_URL ||
   process.env.POSTGRES_URL_NON_POOLING ||
+  process.env.NEON_DATABASE_URL ||
+  process.env.POSTGRES_URL_NO_SSL ||
+  process.env.STORAGE_URL ||
   '';
 
 const KV_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '';
@@ -669,12 +674,148 @@ async function ensurePgSchema(pool: pg.Pool): Promise<void> {
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
       `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS sfbny_users (
+          id TEXT PRIMARY KEY,
+          uuid TEXT,
+          account_number TEXT NOT NULL,
+          name TEXT NOT NULL,
+          email TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'active',
+          kyc_status TEXT NOT NULL DEFAULT 'unverified',
+          is_admin BOOLEAN NOT NULL DEFAULT FALSE,
+          country TEXT,
+          phone TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS sfbny_balances (
+          user_id TEXT NOT NULL,
+          coin TEXT NOT NULL,
+          balance DOUBLE PRECISION NOT NULL DEFAULT 0,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          PRIMARY KEY (user_id, coin)
+        );
+      `);
+      await pool.query(`
+        CREATE TABLE IF NOT EXISTS sfbny_transactions (
+          id TEXT PRIMARY KEY,
+          user_id TEXT NOT NULL,
+          reference TEXT NOT NULL,
+          type TEXT NOT NULL,
+          coin TEXT NOT NULL,
+          amount DOUBLE PRECISION NOT NULL DEFAULT 0,
+          status TEXT NOT NULL DEFAULT 'pending',
+          narration TEXT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
     })().catch((err) => {
       global.__sfbnyPgInitPromise = undefined;
       throw err;
     });
   }
   await global.__sfbnyPgInitPromise;
+}
+
+async function syncPostgresTables(pool: pg.Pool, state: StoreState): Promise<void> {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query(
+      `INSERT INTO sfbny_app_state (id, state, updated_at)
+       VALUES ($1, $2::jsonb, NOW())
+       ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state, updated_at = NOW()`,
+      ['primary', JSON.stringify(state)]
+    );
+
+    const activeUserIds = state.users.map((u) => u.id);
+    if (activeUserIds.length > 0) {
+      await client.query('DELETE FROM sfbny_users WHERE NOT (id = ANY($1::text[]))', [activeUserIds]);
+      await client.query('DELETE FROM sfbny_balances WHERE NOT (user_id = ANY($1::text[]))', [activeUserIds]);
+    } else {
+      await client.query('DELETE FROM sfbny_users');
+      await client.query('DELETE FROM sfbny_balances');
+    }
+
+    for (const u of state.users) {
+      await client.query(
+        `INSERT INTO sfbny_users (id, uuid, account_number, name, email, status, kyc_status, is_admin, country, phone, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11::timestamptz, NOW())
+         ON CONFLICT (id) DO UPDATE SET
+           uuid = EXCLUDED.uuid,
+           account_number = EXCLUDED.account_number,
+           name = EXCLUDED.name,
+           email = EXCLUDED.email,
+           status = EXCLUDED.status,
+           kyc_status = EXCLUDED.kyc_status,
+           is_admin = EXCLUDED.is_admin,
+           country = EXCLUDED.country,
+           phone = EXCLUDED.phone,
+           updated_at = NOW()`,
+        [
+          u.id,
+          u.uuid || '',
+          u.account_number || '',
+          u.name || '',
+          u.email || '',
+          u.status || 'active',
+          u.kyc_status || 'unverified',
+          Boolean(u.isAdmin),
+          u.country || '',
+          u.phone || '',
+          u.created_at || new Date().toISOString(),
+        ]
+      );
+    }
+
+    for (const b of state.balances) {
+      await client.query(
+        `INSERT INTO sfbny_balances (user_id, coin, balance, updated_at)
+         VALUES ($1, $2, $3, NOW())
+         ON CONFLICT (user_id, coin) DO UPDATE SET balance = EXCLUDED.balance, updated_at = NOW()`,
+        [b.userId, String(b.coin).toUpperCase(), Number(b.balance) || 0]
+      );
+    }
+
+    const activeTxIds = state.transactions.map((t) => t.id);
+    if (activeTxIds.length > 0) {
+      await client.query('DELETE FROM sfbny_transactions WHERE NOT (id = ANY($1::text[]))', [activeTxIds]);
+    } else {
+      await client.query('DELETE FROM sfbny_transactions');
+    }
+
+    for (const t of state.transactions.slice(0, 500)) {
+      await client.query(
+        `INSERT INTO sfbny_transactions (id, user_id, reference, type, coin, amount, status, narration, created_at)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9::timestamptz)
+         ON CONFLICT (id) DO UPDATE SET
+           status = EXCLUDED.status,
+           amount = EXCLUDED.amount,
+           narration = EXCLUDED.narration`,
+        [
+          t.id,
+          t.userId,
+          t.reference || '',
+          t.type || 'transaction',
+          String(t.coin || 'USD').toUpperCase(),
+          Number(t.amount) || 0,
+          t.status || 'pending',
+          t.narration || '',
+          t.created_at || new Date().toISOString(),
+        ]
+      );
+    }
+
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 async function kvCommand(args: unknown[]): Promise<unknown> {
@@ -713,7 +854,7 @@ export function getStore(): StoreState {
 export async function ensureStoreLoaded(forceRefresh = false): Promise<StoreState> {
   const mode = getStorageMode();
   const isRemote = mode === 'postgres' || mode === 'kv';
-  const staleMs = isRemote ? (IS_VERCEL ? 150 : 1000) : 60000;
+  const staleMs = isRemote ? (IS_VERCEL ? 0 : 800) : 60000;
 
   if (storeLoaded && !forceRefresh && Date.now() - lastLoadAt < staleMs) {
     return store;
@@ -735,12 +876,10 @@ export async function ensureStoreLoaded(forceRefresh = false): Promise<StoreStat
           store = normalizeStore(result.rows[0].state);
         } else {
           store = readSeedFileSync() || createInitialStore();
-          await pool.query(
-            `INSERT INTO sfbny_app_state (id, state, updated_at)
-             VALUES ($1, $2::jsonb, NOW())
-             ON CONFLICT (id) DO NOTHING`,
-            ['primary', JSON.stringify(store)]
-          );
+          if (!store.systemSigningKey) {
+            store.systemSigningKey = crypto.randomBytes(32).toString('hex');
+          }
+          await syncPostgresTables(pool, store);
         }
       } else if (mode === 'kv') {
         const raw = await kvCommand(['GET', 'sfbny:app_state']);
@@ -748,6 +887,9 @@ export async function ensureStoreLoaded(forceRefresh = false): Promise<StoreStat
           store = normalizeStore(JSON.parse(raw) as Partial<StoreState>);
         } else {
           store = readSeedFileSync() || createInitialStore();
+          if (!store.systemSigningKey) {
+            store.systemSigningKey = crypto.randomBytes(32).toString('hex');
+          }
           await kvCommand(['SET', 'sfbny:app_state', JSON.stringify(store)]);
         }
       } else {
@@ -784,6 +926,9 @@ export async function ensureStoreLoaded(forceRefresh = false): Promise<StoreStat
 }
 
 export async function saveStore(state: StoreState = store): Promise<void> {
+  if (!state.systemSigningKey) {
+    state.systemSigningKey = getRuntimeSigningKey();
+  }
   store = state;
   lastLoadAt = Date.now();
   const mode = getStorageMode();
@@ -792,12 +937,7 @@ export async function saveStore(state: StoreState = store): Promise<void> {
     if (mode === 'postgres') {
       const pool = getPgPool()!;
       await ensurePgSchema(pool);
-      await pool.query(
-        `INSERT INTO sfbny_app_state (id, state, updated_at)
-         VALUES ($1, $2::jsonb, NOW())
-         ON CONFLICT (id) DO UPDATE SET state = EXCLUDED.state, updated_at = NOW()`,
-        ['primary', JSON.stringify(state)]
-      );
+      await syncPostgresTables(pool, state);
       return;
     }
 
@@ -822,13 +962,43 @@ export async function saveStore(state: StoreState = store): Promise<void> {
 }
 
 // ============================================================================
-// Stateless Signed Session Tokens (works across Vercel serverless & any domain)
+// Password Hashing & Stateless Signed Session Tokens
 // ============================================================================
 
-const TOKEN_SECRET =
-  process.env.SESSION_SECRET ||
-  process.env.JWT_SECRET ||
-  'sfbny-institutional-session-secret-2026-v1';
+let ephemeralSigningKey: string | null = null;
+
+function getRuntimeSigningKey(): string {
+  const envKey = process.env.SESSION_SECRET || process.env.JWT_SECRET;
+  if (envKey) return envKey;
+  if (store.systemSigningKey) return store.systemSigningKey;
+  if (!ephemeralSigningKey) {
+    ephemeralSigningKey = crypto.randomBytes(32).toString('hex');
+  }
+  store.systemSigningKey = ephemeralSigningKey;
+  return ephemeralSigningKey;
+}
+
+export function hashPassword(plain: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const derived = crypto.scryptSync(plain, salt, 64).toString('hex');
+  return `scrypt:${salt}:${derived}`;
+}
+
+export function verifyPassword(plain: string, stored: string): boolean {
+  if (!stored || !plain) return false;
+  if (stored.startsWith('scrypt:')) {
+    const [, salt, expectedHex] = stored.split(':');
+    if (!salt || !expectedHex) return false;
+    const derived = crypto.scryptSync(plain, salt, 64);
+    const expected = Buffer.from(expectedHex, 'hex');
+    if (derived.length !== expected.length) return false;
+    return crypto.timingSafeEqual(derived, expected);
+  }
+  const a = Buffer.from(plain);
+  const b = Buffer.from(stored);
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
 
 export function createToken(userId: string): string {
   const payload = Buffer.from(
@@ -838,7 +1008,7 @@ export function createToken(userId: string): string {
       exp: Date.now() + 30 * 24 * 60 * 60 * 1000,
     })
   ).toString('base64url');
-  const sig = crypto.createHmac('sha256', TOKEN_SECRET).update(payload).digest('base64url');
+  const sig = crypto.createHmac('sha256', getRuntimeSigningKey()).update(payload).digest('base64url');
   return `sfb1.${payload}.${sig}`;
 }
 
@@ -848,7 +1018,7 @@ export function verifySignedToken(token: string): string | null {
     const parts = token.split('.');
     if (parts.length !== 3) return null;
     const [, payload, sig] = parts;
-    const expected = crypto.createHmac('sha256', TOKEN_SECRET).update(payload).digest('base64url');
+    const expected = crypto.createHmac('sha256', getRuntimeSigningKey()).update(payload).digest('base64url');
     const a = Buffer.from(sig);
     const b = Buffer.from(expected);
     if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
@@ -909,6 +1079,191 @@ function generateAccountNumber(): string {
   let num = String(Math.floor(1 + Math.random() * 9));
   for (let i = 0; i < 9; i++) num += String(Math.floor(Math.random() * 10));
   return num;
+}
+
+// ============================================================================
+// Daily Investment Accrual Engine (Credits at 01:00 AM America/New_York)
+// ============================================================================
+
+const NY_TIME_ZONE = 'America/New_York';
+
+function getNyDateParts(utcMs: number) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: NY_TIME_ZONE,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(utcMs));
+  const map: Record<string, number> = {};
+  for (const p of parts) {
+    if (p.type !== 'literal') map[p.type] = Number(p.value);
+  }
+  return {
+    year: map.year,
+    month: map.month,
+    day: map.day,
+    hour: map.hour === 24 ? 0 : map.hour,
+    minute: map.minute,
+    second: map.second,
+  };
+}
+
+function getUsEastern1AmUtc(year: number, month: number, day: number): number {
+  let candidate = Date.UTC(year, month - 1, day, 6, 0, 0);
+  for (let i = 0; i < 3; i++) {
+    const ny = getNyDateParts(candidate);
+    const targetAsUtc = Date.UTC(year, month - 1, day, 1, 0, 0);
+    const nyAsUtc = Date.UTC(ny.year, ny.month - 1, ny.day, ny.hour, ny.minute, ny.second);
+    const diffMs = targetAsUtc - nyAsUtc;
+    if (diffMs === 0) break;
+    candidate += diffMs;
+  }
+  return candidate;
+}
+
+function addCalendarDays(year: number, month: number, day: number, addDays: number) {
+  const d = new Date(Date.UTC(year, month - 1, day + addDays, 12, 0, 0));
+  return {
+    year: d.getUTCFullYear(),
+    month: d.getUTCMonth() + 1,
+    day: d.getUTCDate(),
+  };
+}
+
+function getInvestmentPayoutScheduleMs(createdAtIso: string, durationDays: number): number[] {
+  const startMs = new Date(createdAtIso).getTime();
+  if (!Number.isFinite(startMs) || durationDays <= 0) return [];
+  const nyStart = getNyDateParts(startMs);
+  const sameDay1Am = getUsEastern1AmUtc(nyStart.year, nyStart.month, nyStart.day);
+  const firstDayOffset = startMs < sameDay1Am ? 0 : 1;
+  const schedule: number[] = [];
+  for (let i = 0; i < durationDays; i++) {
+    const cal = addCalendarDays(nyStart.year, nyStart.month, nyStart.day, firstDayOffset + i);
+    schedule.push(getUsEastern1AmUtc(cal.year, cal.month, cal.day));
+  }
+  return schedule;
+}
+
+function parseDurationDaysServer(duration?: string): number {
+  if (!duration) return 0;
+  const m = String(duration).match(/(\d+)/);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
+let pendingAccrualPromise: Promise<boolean> | null = null;
+
+export async function processInvestmentAccruals(nowMs = Date.now()): Promise<boolean> {
+  if (pendingAccrualPromise) {
+    return pendingAccrualPromise;
+  }
+  pendingAccrualPromise = (async () => {
+    let changed = false;
+    const updatedUserIds = new Set<string>();
+    const existingIds = new Set(store.transactions.map((t) => t.id));
+
+    for (const tx of store.transactions) {
+      if (tx.type !== 'investment' || tx.status !== 'successful' || !tx.admin_note) continue;
+      let meta: {
+        planName?: string;
+        rate?: string;
+        period?: string;
+        duration?: string;
+        creditedDays?: number[];
+      } = {};
+      try {
+        meta = JSON.parse(tx.admin_note);
+      } catch {
+        continue;
+      }
+
+      const durationDays = parseDurationDaysServer(meta.duration);
+      const rate = parseFloat(String(meta.rate || '0')) || 0;
+      const principal = Number(tx.amount) || 0;
+      if (durationDays <= 0 || rate <= 0 || principal <= 0) continue;
+
+      const schedule = getInvestmentPayoutScheduleMs(tx.created_at, durationDays);
+      if (schedule.length === 0) continue;
+
+      const isAfterPlan = String(meta.period || '').toLowerCase().includes('after');
+      const totalAfterReturn = principal * (rate / 100);
+      const dailyAfterBase = Number((totalAfterReturn / durationDays).toFixed(8));
+      const creditedSet = new Set<number>(
+        Array.isArray(meta.creditedDays) ? meta.creditedDays.map((d) => Number(d)) : []
+      );
+      let txChanged = false;
+
+      for (let i = 0; i < schedule.length; i++) {
+        const dayNum = i + 1;
+        if (nowMs < schedule[i]) break;
+
+        const payoutId = `invret-${tx.id}-day-${dayNum}`;
+        if (creditedSet.has(dayNum) || existingIds.has(payoutId)) {
+          if (!creditedSet.has(dayNum)) {
+            creditedSet.add(dayNum);
+            txChanged = true;
+            changed = true;
+          }
+          continue;
+        }
+
+        const payoutAmount = isAfterPlan
+          ? dayNum === durationDays
+            ? Number(Math.max(0, totalAfterReturn - dailyAfterBase * (durationDays - 1)).toFixed(8))
+            : dailyAfterBase
+          : Number((principal * (rate / 100)).toFixed(8));
+
+        if (payoutAmount <= 0) {
+          creditedSet.add(dayNum);
+          txChanged = true;
+          changed = true;
+          continue;
+        }
+
+        adjustBalance(tx.userId, tx.coin, payoutAmount);
+        const payoutTx: TransactionRecord = {
+          id: payoutId,
+          userId: tx.userId,
+          reference: `${tx.reference}-D${dayNum}`,
+          type: 'investment_return',
+          category: 'Portfolio Yield',
+          coin: String(tx.coin || 'USD').toUpperCase(),
+          amount: payoutAmount,
+          status: 'successful',
+          narration: `Day ${dayNum}/${durationDays} return (${meta.planName || 'Investment Plan'})`,
+          admin_note: `Day ${dayNum} Return (${meta.planName || 'Plan'})`,
+          created_at: new Date(schedule[i]).toISOString(),
+        };
+        store.transactions.unshift(payoutTx);
+        existingIds.add(payoutId);
+        creditedSet.add(dayNum);
+        updatedUserIds.add(tx.userId);
+        txChanged = true;
+        changed = true;
+      }
+
+      if (txChanged) {
+        meta.creditedDays = Array.from(creditedSet).sort((a, b) => a - b);
+        tx.admin_note = JSON.stringify(meta);
+      }
+    }
+
+    if (changed) {
+      await saveStore(store);
+      for (const uid of updatedUserIds) {
+        emitToUser(uid, { type: 'balance:updated' });
+      }
+    }
+
+    return changed;
+  })().finally(() => {
+    pendingAccrualPromise = null;
+  });
+
+  return pendingAccrualPromise;
 }
 
 // ============================================================================
@@ -1018,10 +1373,11 @@ app.use((req, res, next) => {
   next();
 });
 
-// Ensure database/store is loaded before any /api route runs
+// Ensure database/store is loaded and due investment accruals are applied before any /api route runs
 app.use('/api', async (_req, res, next) => {
   try {
     await ensureStoreLoaded();
+    await processInvestmentAccruals();
     next();
   } catch (err) {
     console.error('Database load error:', err);
@@ -1104,7 +1460,7 @@ app.post('/api/auth/register', async (req, res) => {
     firstname: parts[0] || 'Client',
     lastname: parts.slice(1).join(' ') || '',
     email: cleanEmail,
-    password: String(password),
+    password: hashPassword(String(password)),
     pin: cleanPin,
     phone,
     birth_date: birthDate,
@@ -1166,7 +1522,7 @@ app.post('/api/auth/admin-register', async (req, res) => {
     firstname: parts[0] || 'Admin',
     lastname: parts.slice(1).join(' ') || '',
     email: cleanEmail,
-    password: String(password),
+    password: hashPassword(String(password)),
     pin: '000000',
     phone: '',
     birth_date: '',
@@ -1224,7 +1580,7 @@ app.post('/api/auth/login', (req, res) => {
       u.uuid.toLowerCase() === idInput ||
       u.account_number === idInput
   );
-  if (!user || user.password !== String(password || '')) {
+  if (!user || !verifyPassword(String(password || ''), user.password)) {
     return res.status(401).json({ error: 'Invalid email, ID, or password' });
   }
   const token = createToken(user.id);
@@ -1283,13 +1639,13 @@ app.get('/api/auth/profile', requireAuth, (req, res) => {
 app.put('/api/auth/change-password', requireAuth, async (req, res) => {
   const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
   const { currentPassword, newPassword } = req.body || {};
-  if (user.password !== currentPassword) {
+  if (!verifyPassword(String(currentPassword || ''), user.password)) {
     return res.status(400).json({ error: 'Current password is incorrect' });
   }
   if (!newPassword || String(newPassword).length < 8) {
     return res.status(400).json({ error: 'New password must be at least 8 characters' });
   }
-  user.password = String(newPassword);
+  user.password = hashPassword(String(newPassword));
   await saveStore(store);
   res.json({ message: 'Password updated successfully' });
 });
@@ -1895,7 +2251,7 @@ app.post('/api/wallet/invest', requireAuth, async (req, res) => {
     amount: amt,
     status: 'successful',
     narration: `Invested ${amt} ${currency} in ${planName}`,
-    admin_note: JSON.stringify({ planName, rate, period, duration }),
+    admin_note: JSON.stringify({ planName, rate, period, duration, creditedDays: [] }),
     created_at: new Date().toISOString(),
   };
   store.transactions.unshift(tx);
@@ -2137,7 +2493,328 @@ app.put('/api/admin/crypto-addresses/:coinId', requireAdmin, async (req, res) =>
 
 // Admin Management
 app.get('/api/admin/users', requireAdmin, (_req, res) => {
-  res.json(store.users.map(sanitizeUser));
+  const enriched = [...store.users]
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .map((u) => {
+      const usdBalance = getBalance(u.id, 'USD');
+      return {
+        ...sanitizeUser(u),
+        usd_balance: usdBalance,
+      };
+    });
+  res.json(enriched);
+});
+
+app.get('/api/admin/users/:id/full', requireAdmin, (req, res) => {
+  const user = store.users.find((u) => u.id === req.params.id);
+  if (!user) return res.status(404).json({ error: 'User not found' });
+  const transactions = [...store.transactions]
+    .filter((t) => t.userId === user.id)
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  const withdrawalRequests = [...store.withdrawalRequests]
+    .filter((w) => w.userId === user.id)
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
+  const cards = store.cards
+    .filter((c) => c.userId === user.id)
+    .map(({ full_number: _fn, cvv: _cvv, ...rest }) => rest);
+  res.json({
+    user: sanitizeUser(user),
+    balances: store.balances.filter((b) => b.userId === user.id),
+    transactions,
+    cards,
+    loans: store.loans.filter((l) => l.userId === user.id),
+    vaults: store.vaults.filter((v) => v.userId === user.id),
+    beneficiaries: store.beneficiaries.filter((b) => b.userId === user.id),
+    checkDeposits: store.checkDeposits.filter((c) => c.userId === user.id),
+    giftCards: store.giftCards.filter((g) => g.userId === user.id),
+    withdrawalRequests,
+  });
+});
+
+app.put('/api/admin/users/:id', requireAdmin, async (req, res) => {
+  const actingAdmin = (req as express.Request & { currentUser: UserRecord }).currentUser;
+  const user = store.users.find((u) => u.id === req.params.id);
+  if (!user) return res.status(404).json({ error: 'User not found' });
+
+  const body = req.body || {};
+  const prevKycStatus = user.kyc_status;
+
+  if (body.email !== undefined) {
+    const cleanEmail = String(body.email).trim().toLowerCase();
+    if (!cleanEmail) return res.status(400).json({ error: 'Email cannot be empty' });
+    if (store.users.some((u) => u.id !== user.id && u.email.toLowerCase() === cleanEmail)) {
+      return res.status(400).json({ error: 'Another account already uses this email' });
+    }
+    user.email = cleanEmail;
+  }
+
+  if (body.account_number !== undefined) {
+    const cleanAcct = String(body.account_number).replace(/\D/g, '');
+    if (!/^\d{10}$/.test(cleanAcct)) {
+      return res.status(400).json({ error: 'Account number must be strictly 10 numeric digits' });
+    }
+    if (store.users.some((u) => u.id !== user.id && u.account_number === cleanAcct)) {
+      return res.status(400).json({ error: 'Another account already uses this 10-digit account number' });
+    }
+    user.account_number = cleanAcct;
+  }
+
+  if (body.uuid !== undefined && String(body.uuid).trim()) {
+    user.uuid = String(body.uuid).trim();
+  }
+
+  if (body.firstname !== undefined) user.firstname = String(body.firstname).trim();
+  if (body.lastname !== undefined) user.lastname = String(body.lastname).trim();
+  if (body.name !== undefined && String(body.name).trim()) {
+    user.name = String(body.name).trim();
+  } else if (body.firstname !== undefined || body.lastname !== undefined) {
+    const combined = `${user.firstname} ${user.lastname}`.trim();
+    if (combined) user.name = combined;
+  }
+
+  if (body.phone !== undefined) user.phone = String(body.phone).trim();
+  if (body.birth_date !== undefined) user.birth_date = String(body.birth_date).trim();
+  if (body.gender !== undefined) user.gender = String(body.gender).trim();
+  if (body.street !== undefined) user.street = String(body.street).trim();
+  if (body.city !== undefined) user.city = String(body.city).trim();
+  if (body.state !== undefined) user.state = String(body.state).trim();
+  if (body.country !== undefined) user.country = String(body.country).trim();
+  if (body.zipcode !== undefined) user.zipcode = String(body.zipcode).trim();
+
+  if (body.status === 'active' || body.status === 'suspended') {
+    if (user.id === actingAdmin.id && body.status === 'suspended') {
+      return res.status(400).json({ error: 'You cannot suspend your own active admin session.' });
+    }
+    user.status = body.status;
+  }
+
+  if (typeof body.isAdmin === 'boolean') {
+    if ((user.id === 'user-admin-1' || user.id === actingAdmin.id) && !body.isAdmin) {
+      return res.status(400).json({ error: 'Cannot remove administrator privileges from the primary or active admin.' });
+    }
+    user.isAdmin = body.isAdmin;
+  }
+
+  if (typeof body.email_verified === 'boolean') user.email_verified = body.email_verified;
+  if (typeof body.two_factor_enabled === 'boolean') user.two_factor_enabled = body.two_factor_enabled;
+  if (typeof body.biometric_enabled === 'boolean') user.biometric_enabled = body.biometric_enabled;
+  if (body.biometric_type === 'face_id' || body.biometric_type === 'fingerprint') {
+    user.biometric_type = body.biometric_type;
+  }
+
+  if (body.kyc_doc_type !== undefined) user.kyc_doc_type = String(body.kyc_doc_type).trim();
+  if (
+    body.kyc_status === 'unverified' ||
+    body.kyc_status === 'pending' ||
+    body.kyc_status === 'approved' ||
+    body.kyc_status === 'declined'
+  ) {
+    user.kyc_status = body.kyc_status;
+    if (body.kyc_status !== 'unverified' && !user.kyc_submitted_at) {
+      user.kyc_submitted_at = new Date().toISOString();
+    }
+  }
+
+  if (body.newPassword !== undefined && String(body.newPassword).trim() !== '') {
+    const pw = String(body.newPassword);
+    if (pw.length < 6) {
+      return res.status(400).json({ error: 'New password must be at least 6 characters' });
+    }
+    user.password = hashPassword(pw);
+  }
+
+  if (body.newPin !== undefined && String(body.newPin).trim() !== '') {
+    const pin = String(body.newPin).trim();
+    if (!/^\d{6}$/.test(pin)) {
+      return res.status(400).json({ error: 'Security PIN must be strictly 6 digits' });
+    }
+    user.pin = pin;
+  }
+
+  // Keep user's cards & chats metadata aligned if name/email changed
+  for (const card of store.cards) {
+    if (card.userId === user.id) card.holder_name = user.name;
+  }
+  for (const ch of store.chats) {
+    if (ch.userId === user.id) {
+      ch.user_name = user.name;
+      ch.user_email = user.email;
+    }
+  }
+  for (const wr of store.withdrawalRequests) {
+    if (wr.userId === user.id) {
+      wr.user_name = user.name;
+      wr.user_email = user.email;
+      wr.account_number = user.account_number;
+    }
+  }
+
+  if (user.kyc_status !== prevKycStatus) {
+    const kycMessages: Record<UserRecord['kyc_status'], { title: string; message: string }> = {
+      approved: {
+        title: 'Identity Verification Approved',
+        message: 'Your KYC verification is approved. Deposits and withdrawals are now unlocked.',
+      },
+      declined: {
+        title: 'Identity Verification Declined',
+        message: 'Please review and resubmit your identity verification documents.',
+      },
+      pending: {
+        title: 'Identity Verification Under Review',
+        message: 'Your KYC profile status has been set to pending compliance review.',
+      },
+      unverified: {
+        title: 'Identity Verification Reset',
+        message: 'Your KYC verification status requires re-verification.',
+      },
+    };
+    const info = kycMessages[user.kyc_status];
+    store.notifications.unshift({
+      id: `notif-${Date.now()}`,
+      userId: user.id,
+      type: 'kyc',
+      title: info.title,
+      message: info.message,
+      status: user.kyc_status,
+      read: false,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  await saveStore(store);
+  const sanitized = sanitizeUser(user);
+  if (user.kyc_status !== prevKycStatus) {
+    emitToUser(user.id, { type: 'kyc:updated', payload: sanitized });
+  }
+  res.json(sanitized);
+});
+
+app.put('/api/admin/users/:id/kyc', requireAdmin, async (req, res) => {
+  const user = store.users.find((u) => u.id === req.params.id);
+  if (!user) return res.status(404).json({ error: 'User not found' });
+  const status = req.body?.kyc_status;
+  if (status !== 'unverified' && status !== 'pending' && status !== 'approved' && status !== 'declined') {
+    return res.status(400).json({ error: 'Invalid KYC status' });
+  }
+  user.kyc_status = status;
+  if (req.body?.kyc_doc_type !== undefined) {
+    user.kyc_doc_type = String(req.body.kyc_doc_type).trim();
+  }
+  if (status !== 'unverified' && !user.kyc_submitted_at) {
+    user.kyc_submitted_at = new Date().toISOString();
+  }
+  store.notifications.unshift({
+    id: `notif-${Date.now()}`,
+    userId: user.id,
+    type: 'kyc',
+    title:
+      status === 'approved'
+        ? 'Identity Verification Approved'
+        : status === 'declined'
+        ? 'Identity Verification Declined'
+        : 'KYC Status Updated',
+    message:
+      status === 'approved'
+        ? 'Your KYC verification is approved. Deposits and withdrawals are now unlocked.'
+        : status === 'declined'
+        ? 'Please review and resubmit your identity verification documents.'
+        : `Your KYC verification status is now ${status}.`,
+    status,
+    read: false,
+    timestamp: new Date().toISOString(),
+  });
+  await saveStore(store);
+  const sanitized = sanitizeUser(user);
+  emitToUser(user.id, { type: 'kyc:updated', payload: sanitized });
+  res.json(sanitized);
+});
+
+app.delete('/api/admin/users/:id', requireAdmin, async (req, res) => {
+  const actingAdmin = (req as express.Request & { currentUser: UserRecord }).currentUser;
+  const targetId = req.params.id;
+  if (targetId === 'user-admin-1' || targetId === actingAdmin.id) {
+    return res.status(400).json({ error: 'Cannot delete the primary or currently signed-in admin account.' });
+  }
+  const idx = store.users.findIndex((u) => u.id === targetId);
+  if (idx === -1) return res.status(404).json({ error: 'User not found' });
+
+  store.users.splice(idx, 1);
+  store.balances = store.balances.filter((b) => b.userId !== targetId);
+  store.transactions = store.transactions.filter((t) => t.userId !== targetId);
+  store.cards = store.cards.filter((c) => c.userId !== targetId);
+  store.vaults = store.vaults.filter((v) => v.userId !== targetId);
+  store.beneficiaries = store.beneficiaries.filter((b) => b.userId !== targetId);
+  store.loans = store.loans.filter((l) => l.userId !== targetId);
+  store.checkDeposits = store.checkDeposits.filter((c) => c.userId !== targetId);
+  store.giftCards = store.giftCards.filter((g) => g.userId !== targetId);
+  store.chats = store.chats.filter((c) => c.userId !== targetId);
+  store.withdrawalRequests = store.withdrawalRequests.filter((w) => w.userId !== targetId);
+  store.notifications = store.notifications.filter((n) => n.userId !== targetId);
+  delete store.managedCoins[targetId];
+
+  await saveStore(store);
+  res.json({ message: 'User account and associated ledger records deleted.' });
+});
+
+app.post('/api/admin/users/:id/transactions', requireAdmin, async (req, res) => {
+  const user = store.users.find((u) => u.id === req.params.id);
+  if (!user) return res.status(404).json({ error: 'User not found' });
+
+  const {
+    type = 'admin_credit',
+    coin = 'USD',
+    amount,
+    status = 'successful',
+    narration = 'Institutional Ledger Entry',
+    sender_name,
+    recipient_name,
+    applyToBalance = true,
+    created_at,
+  } = req.body || {};
+
+  const amt = parseFloat(amount);
+  if (isNaN(amt) || amt <= 0) return res.status(400).json({ error: 'Valid positive amount is required' });
+
+  const cleanCoin = String(coin).toUpperCase();
+  const cleanType = String(type).trim() || 'admin_credit';
+  const cleanStatus: TransactionRecord['status'] =
+    status === 'pending' || status === 'failed' ? status : 'successful';
+
+  const tx: TransactionRecord = {
+    id: `tx-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+    userId: user.id,
+    reference: `PGF-ADM-${Math.floor(100000 + Math.random() * 900000)}`,
+    type: cleanType,
+    category: 'Admin Ledger Entry',
+    coin: cleanCoin,
+    amount: amt,
+    status: cleanStatus,
+    sender_name: sender_name ? String(sender_name).trim() : undefined,
+    recipient_name: recipient_name ? String(recipient_name).trim() : undefined,
+    narration: String(narration || 'Institutional Ledger Entry').trim(),
+    created_at: created_at && !isNaN(Date.parse(String(created_at)))
+      ? new Date(String(created_at)).toISOString()
+      : new Date().toISOString(),
+  };
+
+  store.transactions.unshift(tx);
+
+  if (applyToBalance && cleanStatus === 'successful') {
+    const isDebit =
+      cleanType === 'admin_debit' ||
+      cleanType === 'withdrawal' ||
+      cleanType === 'bank_transfer' ||
+      cleanType === 'p2p_transfer_out' ||
+      cleanType === 'send';
+    adjustBalance(user.id, cleanCoin, isDebit ? -amt : amt);
+  }
+
+  await saveStore(store);
+  emitToUser(user.id, { type: 'balance:updated', payload: { coin: cleanCoin } });
+  res.json({
+    transaction: tx,
+    balances: store.balances.filter((b) => b.userId === user.id),
+  });
 });
 
 app.put('/api/admin/users/:id/suspend', requireAdmin, async (req, res) => {
@@ -2192,6 +2869,7 @@ app.put('/api/admin/users/:id/balances', requireAdmin, async (req, res) => {
     });
   }
   await saveStore(store);
+  emitToUser(user.id, { type: 'balance:updated', payload: { coin: String(coin).toUpperCase() } });
   res.json({ balances: store.balances.filter((b) => b.userId === user.id) });
 });
 
@@ -2211,16 +2889,36 @@ app.get('/api/admin/transactions', requireAdmin, (req, res) => {
 app.put('/api/admin/transactions/:id', requireAdmin, async (req, res) => {
   const tx = store.transactions.find((t) => t.id === req.params.id);
   if (!tx) return res.status(404).json({ error: 'Transaction not found' });
-  const { amount, status, adminNote } = req.body || {};
+  const { amount, status, adminNote, narration } = req.body || {};
   const prevStatus = tx.status;
   if (amount !== undefined && !isNaN(parseFloat(amount))) tx.amount = parseFloat(amount);
   if (status) tx.status = status;
   if (adminNote !== undefined) tx.admin_note = adminNote;
+  if (narration !== undefined) tx.narration = String(narration);
   if (prevStatus === 'pending' && status === 'successful' && tx.type === 'deposit' && tx.amount > 0) {
     adjustBalance(tx.userId, tx.coin, tx.amount);
   }
   await saveStore(store);
   res.json(tx);
+});
+
+app.delete('/api/admin/transactions/:id', requireAdmin, async (req, res) => {
+  const before = store.transactions.length;
+  store.transactions = store.transactions.filter((t) => t.id !== req.params.id);
+  if (store.transactions.length === before) {
+    return res.status(404).json({ error: 'Transaction not found' });
+  }
+  await saveStore(store);
+  res.json({ message: 'Transaction deleted' });
+});
+
+app.put('/api/admin/cards/:id/toggle-status', requireAdmin, async (req, res) => {
+  const card = store.cards.find((c) => c.id === req.params.id);
+  if (!card) return res.status(404).json({ error: 'Card not found' });
+  card.status = card.status === 'active' ? 'frozen' : 'active';
+  await saveStore(store);
+  const { full_number: _fn, cvv: _cvv, ...safeCard } = card;
+  res.json(safeCard);
 });
 
 app.get('/api/admin/kyc', requireAdmin, (_req, res) => {
@@ -2480,4 +3178,18 @@ app.put('/api/admin/withdrawal-requests/:id/decline', requireAdmin, async (req, 
   emitWithdrawalEvent('withdrawal:updated', item);
   emitChatMessage(noticeChat);
   res.json(item);
+});
+
+// Ensure unmatched /api/* routes always return JSON 404 instead of falling through to SPA HTML
+app.use('/api', (_req, res) => {
+  res.status(404).json({ error: 'API route not found' });
+});
+
+// Ensure /api/* errors always return JSON
+app.use('/api', (err: unknown, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
+  console.error('API error:', err);
+  const message = err instanceof Error ? err.message : 'Internal server error';
+  if (!res.headersSent) {
+    res.status(500).json({ error: message });
+  }
 });

@@ -24,6 +24,8 @@ export interface User {
   kycVerified?: boolean;
   kyc_doc_type?: string;
   kyc_submitted_at?: string;
+  referral_code?: string;
+  usd_balance?: number;
   created_at: string;
 }
 

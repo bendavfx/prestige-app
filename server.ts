@@ -10,6 +10,7 @@ import {
   getAuthUserByToken,
   getStorageMode,
   getStore,
+  processInvestmentAccruals,
   saveStore,
   setRealtimeHooks,
   updateHttpTypingStatus,
@@ -215,6 +216,13 @@ function attachWebSocketServer(httpServer: http.Server) {
 
 async function startServer() {
   await ensureStoreLoaded();
+  await processInvestmentAccruals();
+
+  setInterval(() => {
+    processInvestmentAccruals().catch((err) => {
+      console.warn('Investment accrual check skipped:', err);
+    });
+  }, 60_000);
 
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');

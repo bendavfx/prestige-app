@@ -38,11 +38,42 @@ class ApiClient {
       credentials: 'include',
     });
 
-    const data = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      throw new Error((data as { error?: string }).error || `Request failed (${res.status})`);
+    if (res.status === 204) {
+      return undefined as T;
     }
+
+    const rawText = await res.text();
+    let data: unknown = undefined;
+    let parseFailed = false;
+    if (rawText) {
+      try {
+        data = JSON.parse(rawText);
+      } catch {
+        parseFailed = true;
+      }
+    }
+
+    if (!res.ok) {
+      const errMsg =
+        data && typeof data === 'object' && 'error' in data && typeof (data as { error?: unknown }).error === 'string'
+          ? (data as { error: string }).error
+          : `Request failed (${res.status})`;
+      throw new Error(errMsg);
+    }
+
+    if (parseFailed || data === undefined) {
+      throw new Error('Invalid JSON response from server');
+    }
+
     return data as T;
+  }
+
+  private async requestArray<T>(
+    endpoint: string,
+    options: { method?: string; body?: unknown; headers?: Record<string, string> } = {}
+  ): Promise<T[]> {
+    const data = await this.request<unknown>(endpoint, options);
+    return Array.isArray(data) ? (data as T[]) : [];
   }
 
   getCoinRates() {
@@ -123,16 +154,16 @@ class ApiClient {
   }
 
   getBalances() {
-    return this.request<Balance[]>('/api/wallet/balances');
+    return this.requestArray<Balance>('/api/wallet/balances');
   }
 
   getTransactions(coin?: string | null) {
     const q = coin ? `?coin=${encodeURIComponent(coin)}` : '';
-    return this.request<Transaction[]>(`/api/wallet/transactions${q}`);
+    return this.requestArray<Transaction>(`/api/wallet/transactions${q}`);
   }
 
   getNotifications() {
-    return this.request<NotificationItem[]>('/api/wallet/notifications');
+    return this.requestArray<NotificationItem>('/api/wallet/notifications');
   }
 
   getManagedCoins() {
@@ -225,7 +256,7 @@ class ApiClient {
   }
 
   getCards() {
-    return this.request<CardItem[]>('/api/wallet/cards');
+    return this.requestArray<CardItem>('/api/wallet/cards');
   }
 
   revealCard(payload: { cardId: string; pin: string }) {
@@ -264,7 +295,7 @@ class ApiClient {
   }
 
   getVaults() {
-    return this.request<VaultItem[]>('/api/wallet/vaults');
+    return this.requestArray<VaultItem>('/api/wallet/vaults');
   }
 
   createVault(payload: { name: string; targetAmount: number; currency: string }) {
@@ -295,7 +326,7 @@ class ApiClient {
   }
 
   getBeneficiaries() {
-    return this.request<BeneficiaryItem[]>('/api/wallet/beneficiaries');
+    return this.requestArray<BeneficiaryItem>('/api/wallet/beneficiaries');
   }
 
   addBeneficiary(payload: { name: string; accountNumber: string; bankName: string }) {
@@ -312,7 +343,7 @@ class ApiClient {
   }
 
   getLoans() {
-    return this.request<LoanItem[]>('/api/wallet/loans');
+    return this.requestArray<LoanItem>('/api/wallet/loans');
   }
 
   applyForLoan(payload: { amount: number; type: string; duration: number; reason: string }) {
@@ -329,8 +360,8 @@ class ApiClient {
     });
   }
 
-  getStatement() {
-    return this.request<{
+  async getStatement() {
+    const res = await this.request<{
       bankName: string;
       bankAddress: string;
       bankPhone: string;
@@ -349,6 +380,10 @@ class ApiClient {
       closingBalance: number;
       transactions: Transaction[];
     }>('/api/wallet/statement');
+    return {
+      ...res,
+      transactions: Array.isArray(res?.transactions) ? res.transactions : [],
+    };
   }
 
   invest(payload: { amount: number; currency: string; planName: string; rate: string; period: string; duration: string }) {
@@ -366,7 +401,7 @@ class ApiClient {
   }
 
   getChatHistory() {
-    return this.request<ChatMessage[]>('/api/chat/history');
+    return this.requestArray<ChatMessage>('/api/chat/history');
   }
 
   sendMessage(message: string) {
@@ -384,7 +419,7 @@ class ApiClient {
   }
 
   getCryptoAddresses() {
-    return this.request<CryptoAddressItem[]>('/api/admin/crypto-addresses');
+    return this.requestArray<CryptoAddressItem>('/api/admin/crypto-addresses');
   }
 
   updateCryptoAddress(coinId: string, address: string) {
@@ -395,7 +430,83 @@ class ApiClient {
   }
 
   getAdminUsers() {
-    return this.request<User[]>('/api/admin/users');
+    return this.requestArray<User>('/api/admin/users');
+  }
+
+  async getAdminUserFull(userId: string) {
+    const res = await this.request<{
+      user: User;
+      balances: Balance[];
+      transactions: Transaction[];
+      cards: CardItem[];
+      loans: LoanItem[];
+      vaults: VaultItem[];
+      beneficiaries: BeneficiaryItem[];
+      checkDeposits: CheckDepositItem[];
+      giftCards: GiftCardItem[];
+      withdrawalRequests: WithdrawalRequestItem[];
+    }>(`/api/admin/users/${userId}/full`);
+    return {
+      ...res,
+      balances: Array.isArray(res?.balances) ? res.balances : [],
+      transactions: Array.isArray(res?.transactions) ? res.transactions : [],
+      cards: Array.isArray(res?.cards) ? res.cards : [],
+      loans: Array.isArray(res?.loans) ? res.loans : [],
+      vaults: Array.isArray(res?.vaults) ? res.vaults : [],
+      beneficiaries: Array.isArray(res?.beneficiaries) ? res.beneficiaries : [],
+      checkDeposits: Array.isArray(res?.checkDeposits) ? res.checkDeposits : [],
+      giftCards: Array.isArray(res?.giftCards) ? res.giftCards : [],
+      withdrawalRequests: Array.isArray(res?.withdrawalRequests) ? res.withdrawalRequests : [],
+    };
+  }
+
+  updateAdminUser(
+    userId: string,
+    payload: Partial<User> & { newPassword?: string; newPin?: string }
+  ) {
+    return this.request<User>(`/api/admin/users/${userId}`, {
+      method: 'PUT',
+      body: payload,
+    });
+  }
+
+  updateAdminUserKyc(
+    userId: string,
+    kyc_status: 'unverified' | 'pending' | 'approved' | 'declined',
+    kyc_doc_type?: string
+  ) {
+    return this.request<User>(`/api/admin/users/${userId}/kyc`, {
+      method: 'PUT',
+      body: { kyc_status, ...(kyc_doc_type !== undefined ? { kyc_doc_type } : {}) },
+    });
+  }
+
+  deleteAdminUser(userId: string) {
+    return this.request<{ message: string }>(`/api/admin/users/${userId}`, {
+      method: 'DELETE',
+    });
+  }
+
+  createAdminUserTransaction(
+    userId: string,
+    payload: {
+      type: string;
+      coin: string;
+      amount: number;
+      status: 'successful' | 'pending' | 'failed';
+      narration: string;
+      sender_name?: string;
+      recipient_name?: string;
+      applyToBalance?: boolean;
+    }
+  ) {
+    return this.request<{ transaction: Transaction; balances: Balance[] }>(
+      `/api/admin/users/${userId}/transactions`,
+      {
+        method: 'POST',
+        body: payload,
+      }
+    );
   }
 
   suspendUser(userId: string) {
@@ -406,8 +517,13 @@ class ApiClient {
     return this.request<User>(`/api/admin/users/${userId}/unsuspend`, { method: 'PUT' });
   }
 
-  getUserBalances(userId: string) {
-    return this.request<{ user: User; balances: Balance[]; transactions: Transaction[] }>(`/api/admin/users/${userId}/balances`);
+  async getUserBalances(userId: string) {
+    const res = await this.request<{ user: User; balances: Balance[]; transactions: Transaction[] }>(`/api/admin/users/${userId}/balances`);
+    return {
+      ...res,
+      balances: Array.isArray(res?.balances) ? res.balances : [],
+      transactions: Array.isArray(res?.transactions) ? res.transactions : [],
+    };
   }
 
   updateUserBalance(userId: string, payload: { coin: string; balance: number; markAsTransaction: boolean; narration?: string }) {
@@ -419,18 +535,30 @@ class ApiClient {
 
   getAdminTransactions(status = 'all') {
     const q = status === 'all' ? '' : `?status=${status}`;
-    return this.request<Transaction[]>(`/api/admin/transactions${q}`);
+    return this.requestArray<Transaction>(`/api/admin/transactions${q}`);
   }
 
-  updateTransaction(id: string, payload: { amount?: number; status?: string; adminNote?: string }) {
+  updateTransaction(id: string, payload: { amount?: number; status?: string; adminNote?: string; narration?: string }) {
     return this.request<Transaction>(`/api/admin/transactions/${id}`, {
       method: 'PUT',
       body: payload,
     });
   }
 
+  deleteTransaction(id: string) {
+    return this.request<{ message: string }>(`/api/admin/transactions/${id}`, {
+      method: 'DELETE',
+    });
+  }
+
+  toggleAdminCardStatus(cardId: string) {
+    return this.request<CardItem>(`/api/admin/cards/${cardId}/toggle-status`, {
+      method: 'PUT',
+    });
+  }
+
   getAdminKYC() {
-    return this.request<User[]>('/api/admin/kyc');
+    return this.requestArray<User>('/api/admin/kyc');
   }
 
   approveKYC(userId: string) {
@@ -442,7 +570,7 @@ class ApiClient {
   }
 
   getAdminLoans() {
-    return this.request<LoanItem[]>('/api/admin/loans');
+    return this.requestArray<LoanItem>('/api/admin/loans');
   }
 
   approveLoan(id: string) {
@@ -454,7 +582,7 @@ class ApiClient {
   }
 
   getAdminChecks() {
-    return this.request<CheckDepositItem[]>('/api/admin/check-deposits');
+    return this.requestArray<CheckDepositItem>('/api/admin/check-deposits');
   }
 
   approveAdminCheck(id: string) {
@@ -470,7 +598,7 @@ class ApiClient {
   }
 
   getAdminGiftCards() {
-    return this.request<GiftCardItem[]>('/api/admin/gift-cards');
+    return this.requestArray<GiftCardItem>('/api/admin/gift-cards');
   }
 
   approveAdminGiftCard(id: string) {
@@ -486,7 +614,7 @@ class ApiClient {
   }
 
   getAdminChats() {
-    return this.request<ChatMessage[]>('/api/admin/chats');
+    return this.requestArray<ChatMessage>('/api/admin/chats');
   }
 
   createWithdrawalRequest(payload: {
@@ -503,11 +631,11 @@ class ApiClient {
   }
 
   getWithdrawalRequests() {
-    return this.request<WithdrawalRequestItem[]>('/api/wallet/withdrawal-requests');
+    return this.requestArray<WithdrawalRequestItem>('/api/wallet/withdrawal-requests');
   }
 
   getAdminWithdrawalRequests() {
-    return this.request<WithdrawalRequestItem[]>('/api/admin/withdrawal-requests');
+    return this.requestArray<WithdrawalRequestItem>('/api/admin/withdrawal-requests');
   }
 
   approveWithdrawalRequest(id: string, payload?: { adminNote?: string; force?: boolean }) {
@@ -524,8 +652,8 @@ class ApiClient {
     });
   }
 
-  syncSupport() {
-    return this.request<{
+  async syncSupport() {
+    const res = await this.request<{
       chats: ChatMessage[];
       withdrawalRequests: WithdrawalRequestItem[];
       adminChats: ChatMessage[];
@@ -534,6 +662,13 @@ class ApiClient {
       typingUsers: Record<string, { userName: string; isTyping: boolean }>;
       user: User;
     }>('/api/support/sync');
+    return {
+      ...res,
+      chats: Array.isArray(res?.chats) ? res.chats : [],
+      withdrawalRequests: Array.isArray(res?.withdrawalRequests) ? res.withdrawalRequests : [],
+      adminChats: Array.isArray(res?.adminChats) ? res.adminChats : [],
+      adminWithdrawals: Array.isArray(res?.adminWithdrawals) ? res.adminWithdrawals : [],
+    };
   }
 
   sendTypingHttp(isTyping: boolean, userId?: string) {

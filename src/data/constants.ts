@@ -137,6 +137,44 @@ export function parseDurationDays(duration?: string): number {
   return m ? parseInt(m[1], 10) : 0;
 }
 
+function getNyDatePartsClient(utcMs: number) {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(utcMs));
+  const map: Record<string, number> = {};
+  for (const p of parts) {
+    if (p.type !== 'literal') map[p.type] = Number(p.value);
+  }
+  return {
+    year: map.year,
+    month: map.month,
+    day: map.day,
+    hour: map.hour === 24 ? 0 : map.hour,
+    minute: map.minute,
+    second: map.second,
+  };
+}
+
+function getUsEastern1AmUtcClient(year: number, month: number, day: number): number {
+  let candidate = Date.UTC(year, month - 1, day, 6, 0, 0);
+  for (let i = 0; i < 3; i++) {
+    const ny = getNyDatePartsClient(candidate);
+    const targetAsUtc = Date.UTC(year, month - 1, day, 1, 0, 0);
+    const nyAsUtc = Date.UTC(ny.year, ny.month - 1, ny.day, ny.hour, ny.minute, ny.second);
+    const diffMs = targetAsUtc - nyAsUtc;
+    if (diffMs === 0) break;
+    candidate += diffMs;
+  }
+  return candidate;
+}
+
 export function generateInvestmentReturns(tx: { id: string; coin: string; amount: number; created_at: string; admin_note?: string }) {
   if (!tx.admin_note) return [];
   let meta: { planName?: string; rate?: string; period?: string; duration?: string } = {};
@@ -145,43 +183,40 @@ export function generateInvestmentReturns(tx: { id: string; coin: string; amount
   } catch {
     return [];
   }
-  const start = new Date(tx.created_at);
-  const now = new Date();
+  const startMs = new Date(tx.created_at).getTime();
+  const nowMs = Date.now();
   const durationDays = parseDurationDays(meta.duration);
   const rate = parseFloat(meta.rate || '0') || 0;
   const principal = parseFloat(String(tx.amount)) || 0;
-  let elapsedDays = Math.floor((now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-  if (elapsedDays < 1) return [];
-  if (elapsedDays > durationDays) elapsedDays = durationDays;
+  if (!Number.isFinite(startMs) || durationDays <= 0 || rate <= 0 || principal <= 0) return [];
+
+  const nyStart = getNyDatePartsClient(startMs);
+  const sameDay1Am = getUsEastern1AmUtcClient(nyStart.year, nyStart.month, nyStart.day);
+  const firstDayOffset = startMs < sameDay1Am ? 0 : 1;
+
+  const isAfterPlan = Boolean(meta.period?.toLowerCase().includes('after'));
+  const totalAfterReturn = principal * (rate / 100);
+  const dailyAfterBase = Number((totalAfterReturn / durationDays).toFixed(8));
+
   const rows: Array<{ id: string; type: string; coin: string; amount: number; created_at: string; status: string; admin_note: string }> = [];
-  if (meta.period?.toLowerCase().includes('after')) {
-    if (elapsedDays >= durationDays) {
-      const d = new Date(start);
-      d.setDate(d.getDate() + durationDays);
-      rows.push({
-        id: `${tx.id}-maturity`,
-        type: 'investment_return',
-        coin: tx.coin,
-        amount: (rate / 100) * principal,
-        created_at: d.toISOString(),
-        status: 'successful',
-        admin_note: `Maturity Payout (${meta.planName || 'Plan'})`,
-      });
-    }
-  } else {
-    for (let i = 1; i <= elapsedDays; i++) {
-      const d = new Date(start);
-      d.setDate(d.getDate() + i);
-      rows.push({
-        id: `${tx.id}-day-${i}`,
-        type: 'investment_return',
-        coin: tx.coin,
-        amount: (rate / 100) * principal,
-        created_at: d.toISOString(),
-        status: 'successful',
-        admin_note: `Day ${i} Return (${meta.planName || 'Plan'})`,
-      });
-    }
+  for (let i = 1; i <= durationDays; i++) {
+    const d = new Date(Date.UTC(nyStart.year, nyStart.month - 1, nyStart.day + firstDayOffset + (i - 1), 12, 0, 0));
+    const payoutMs = getUsEastern1AmUtcClient(d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate());
+    if (nowMs < payoutMs) break;
+    const payoutAmount = isAfterPlan
+      ? i === durationDays
+        ? Number(Math.max(0, totalAfterReturn - dailyAfterBase * (durationDays - 1)).toFixed(8))
+        : dailyAfterBase
+      : Number((principal * (rate / 100)).toFixed(8));
+    rows.push({
+      id: `${tx.id}-day-${i}`,
+      type: 'investment_return',
+      coin: tx.coin,
+      amount: payoutAmount,
+      created_at: new Date(payoutMs).toISOString(),
+      status: 'successful',
+      admin_note: `Day ${i} Return (${meta.planName || 'Plan'})`,
+    });
   }
   return rows;
 }

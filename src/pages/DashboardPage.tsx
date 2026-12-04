@@ -76,26 +76,45 @@ export default function DashboardPage() {
   const tabsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    api.getTransactions().then(setTransactions).catch(() => {});
+    let mounted = true;
+    api
+      .getTransactions()
+      .then((txs) => {
+        if (mounted) setTransactions(Array.isArray(txs) ? txs : []);
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
   }, [balances]);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const safeBalances = useMemo(() => (Array.isArray(balances) ? balances : []), [balances]);
+  const safeTransactions = useMemo(
+    () => (Array.isArray(transactions) ? transactions : []),
+    [transactions]
+  );
+  const safeNotifications = useMemo(
+    () => (Array.isArray(notifications) ? notifications : []),
+    [notifications]
+  );
+
+  const unreadCount = safeNotifications.filter((n) => !n.read).length;
   const localCurrency = getLocalCurrency(user?.country);
 
   const cashBalanceUsd = useMemo(
     () =>
       FIAT_CURRENCIES.reduce((sum, cur) => {
-        const bal = balances.find((b) => b.coin.toUpperCase() === cur.symbol)?.balance || 0;
+        const bal = safeBalances.find((b) => b.coin.toUpperCase() === cur.symbol)?.balance || 0;
         return sum + bal * (FIAT_USD_VALUES[cur.symbol] || 1);
       }, 0),
-    [balances]
+    [safeBalances]
   );
 
   const { cryptoBalanceUsd, crypto24hPnl } = useMemo(() => {
     let total = 0;
     let pnl = 0;
     UNIQUE_CRYPTO_SYMBOLS.forEach((sym) => {
-      const bal = balances.find((b) => b.coin.toUpperCase() === sym)?.balance || 0;
+      const bal = safeBalances.find((b) => b.coin.toUpperCase() === sym)?.balance || 0;
       const rate = coinRates[sym] || 0;
       const chg = coinChanges[sym] || 0;
       const val = bal * rate;
@@ -103,11 +122,11 @@ export default function DashboardPage() {
       pnl += val * (chg / 100);
     });
     return { cryptoBalanceUsd: total, crypto24hPnl: pnl };
-  }, [balances, coinRates, coinChanges]);
+  }, [safeBalances, coinRates, coinChanges]);
 
   const investments = useMemo(
-    () => transactions.filter((t) => t.type === 'investment'),
-    [transactions]
+    () => safeTransactions.filter((t) => t.type === 'investment'),
+    [safeTransactions]
   );
 
   const { investTotalUsd, investReturnsUsd } = useMemo(() => {
@@ -127,7 +146,7 @@ export default function DashboardPage() {
     setRefreshing(true);
     await refreshBalances();
     const txs = await api.getTransactions().catch(() => []);
-    setTransactions(txs);
+    setTransactions(Array.isArray(txs) ? txs : []);
     setTimeout(() => setRefreshing(false), 400);
   };
 
@@ -520,7 +539,7 @@ export default function DashboardPage() {
               </div>
 
               <SpendingAnalysisChart
-                transactions={transactions}
+                transactions={safeTransactions}
                 coinRates={coinRates}
                 hideBalances={hideBalances}
               />
@@ -537,11 +556,11 @@ export default function DashboardPage() {
                     View All
                   </button>
                 </div>
-                {transactions.length === 0 ? (
+                {safeTransactions.length === 0 ? (
                   <p className="text-center text-slate-400 text-sm py-8">No transactions yet</p>
                 ) : (
                   <div className="divide-y divide-slate-100/90 dark:divide-slate-800/80">
-                    {transactions.slice(0, 5).map((tx) => (
+                    {safeTransactions.slice(0, 5).map((tx) => (
                       <button
                         key={tx.id}
                         onClick={() => viewTransactionDetails(tx)}

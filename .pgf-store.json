@@ -107,7 +107,7 @@
     {
       "userId": "user-demo-1",
       "coin": "USD",
-      "balance": 48250
+      "balance": 50050
     },
     {
       "userId": "user-demo-1",
@@ -202,6 +202,136 @@
   ],
   "transactions": [
     {
+      "id": "invret-tx-1001-day-10",
+      "userId": "user-demo-1",
+      "reference": "PGF-INV-948210-D10",
+      "type": "investment_return",
+      "category": "Portfolio Yield",
+      "coin": "USD",
+      "amount": 180,
+      "status": "successful",
+      "narration": "Day 10/10 return (Basic Crypto)",
+      "admin_note": "Day 10 Return (Basic Crypto)",
+      "created_at": "2026-12-04T06:00:00.000Z"
+    },
+    {
+      "id": "invret-tx-1001-day-9",
+      "userId": "user-demo-1",
+      "reference": "PGF-INV-948210-D9",
+      "type": "investment_return",
+      "category": "Portfolio Yield",
+      "coin": "USD",
+      "amount": 180,
+      "status": "successful",
+      "narration": "Day 9/10 return (Basic Crypto)",
+      "admin_note": "Day 9 Return (Basic Crypto)",
+      "created_at": "2026-12-03T06:00:00.000Z"
+    },
+    {
+      "id": "invret-tx-1001-day-8",
+      "userId": "user-demo-1",
+      "reference": "PGF-INV-948210-D8",
+      "type": "investment_return",
+      "category": "Portfolio Yield",
+      "coin": "USD",
+      "amount": 180,
+      "status": "successful",
+      "narration": "Day 8/10 return (Basic Crypto)",
+      "admin_note": "Day 8 Return (Basic Crypto)",
+      "created_at": "2026-12-02T06:00:00.000Z"
+    },
+    {
+      "id": "invret-tx-1001-day-7",
+      "userId": "user-demo-1",
+      "reference": "PGF-INV-948210-D7",
+      "type": "investment_return",
+      "category": "Portfolio Yield",
+      "coin": "USD",
+      "amount": 180,
+      "status": "successful",
+      "narration": "Day 7/10 return (Basic Crypto)",
+      "admin_note": "Day 7 Return (Basic Crypto)",
+      "created_at": "2026-12-01T06:00:00.000Z"
+    },
+    {
+      "id": "invret-tx-1001-day-6",
+      "userId": "user-demo-1",
+      "reference": "PGF-INV-948210-D6",
+      "type": "investment_return",
+      "category": "Portfolio Yield",
+      "coin": "USD",
+      "amount": 180,
+      "status": "successful",
+      "narration": "Day 6/10 return (Basic Crypto)",
+      "admin_note": "Day 6 Return (Basic Crypto)",
+      "created_at": "2026-11-30T06:00:00.000Z"
+    },
+    {
+      "id": "invret-tx-1001-day-5",
+      "userId": "user-demo-1",
+      "reference": "PGF-INV-948210-D5",
+      "type": "investment_return",
+      "category": "Portfolio Yield",
+      "coin": "USD",
+      "amount": 180,
+      "status": "successful",
+      "narration": "Day 5/10 return (Basic Crypto)",
+      "admin_note": "Day 5 Return (Basic Crypto)",
+      "created_at": "2026-11-29T06:00:00.000Z"
+    },
+    {
+      "id": "invret-tx-1001-day-4",
+      "userId": "user-demo-1",
+      "reference": "PGF-INV-948210-D4",
+      "type": "investment_return",
+      "category": "Portfolio Yield",
+      "coin": "USD",
+      "amount": 180,
+      "status": "successful",
+      "narration": "Day 4/10 return (Basic Crypto)",
+      "admin_note": "Day 4 Return (Basic Crypto)",
+      "created_at": "2026-11-28T06:00:00.000Z"
+    },
+    {
+      "id": "invret-tx-1001-day-3",
+      "userId": "user-demo-1",
+      "reference": "PGF-INV-948210-D3",
+      "type": "investment_return",
+      "category": "Portfolio Yield",
+      "coin": "USD",
+      "amount": 180,
+      "status": "successful",
+      "narration": "Day 3/10 return (Basic Crypto)",
+      "admin_note": "Day 3 Return (Basic Crypto)",
+      "created_at": "2026-11-27T06:00:00.000Z"
+    },
+    {
+      "id": "invret-tx-1001-day-2",
+      "userId": "user-demo-1",
+      "reference": "PGF-INV-948210-D2",
+      "type": "investment_return",
+      "category": "Portfolio Yield",
+      "coin": "USD",
+      "amount": 180,
+      "status": "successful",
+      "narration": "Day 2/10 return (Basic Crypto)",
+      "admin_note": "Day 2 Return (Basic Crypto)",
+      "created_at": "2026-11-26T06:00:00.000Z"
+    },
+    {
+      "id": "invret-tx-1001-day-1",
+      "userId": "user-demo-1",
+      "reference": "PGF-INV-948210-D1",
+      "type": "investment_return",
+      "category": "Portfolio Yield",
+      "coin": "USD",
+      "amount": 180,
+      "status": "successful",
+      "narration": "Day 1/10 return (Basic Crypto)",
+      "admin_note": "Day 1 Return (Basic Crypto)",
+      "created_at": "2026-11-25T06:00:00.000Z"
+    },
+    {
       "id": "tx-1001",
       "userId": "user-demo-1",
       "reference": "PGF-INV-948210",
@@ -211,7 +341,7 @@
       "amount": 12000,
       "status": "successful",
       "narration": "Subscription to Basic Crypto Plan (1.5% Daily)",
-      "admin_note": "{\"planName\":\"Basic Crypto\",\"rate\":\"1.5\",\"period\":\"Daily\",\"duration\":\"10 Days\"}",
+      "admin_note": "{\"planName\":\"Basic Crypto\",\"rate\":\"1.5\",\"period\":\"Daily\",\"duration\":\"10 Days\",\"creditedDays\":[1,2,3,4,5,6,7,8,9,10]}",
       "created_at": "2026-11-25T00:43:49.594Z"
     },
     {
@@ -505,5 +635,6 @@
     "pgf_dc776a7a417b74978756eac983abdcdec3e5b5874b812f77": "user-demo-1",
     "pgf_470258bc7d3f8eca8cff83ed630b38364eb67afedc0712b8": "user-admin-1",
     "pgf_8f5e6145092039d82f9444e223652a4b33363a8d1ad32000": "user-1795914137284"
-  }
+  },
+  "systemSigningKey": "7130659916e7e2ed01fe9afb1a19bdfad10f0e357587e1817ee9e094e2f68bce"
 }

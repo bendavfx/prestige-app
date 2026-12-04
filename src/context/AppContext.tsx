@@ -97,7 +97,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [coinChanges, setCoinChanges] = useState<Record<string, number>>({});
   const [notifications, setNotifications] = useState<NotificationItem[]>(() => {
     try {
-      return JSON.parse(localStorage.getItem('pgf_notifications') || '[]');
+      const parsed = JSON.parse(localStorage.getItem('pgf_notifications') || '[]');
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -149,8 +150,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const refreshBalances = useCallback(async () => {
     try {
       const bals = await api.getBalances();
-      setBalances(bals);
-      return bals;
+      const safeBals = Array.isArray(bals) ? bals : [];
+      setBalances(safeBals);
+      return safeBals;
     } catch {
       return [];
     }
@@ -168,7 +170,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       timestamp: new Date().toISOString(),
     };
     setNotifications((prev) => {
-      const list = [next, ...prev];
+      const safePrev = Array.isArray(prev) ? prev : [];
+      const list = [next, ...safePrev];
       localStorage.setItem('pgf_notifications', JSON.stringify(list));
       return list;
     });
@@ -182,15 +185,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         api.getChatHistory().catch(() => []),
         api.getWithdrawalRequests().catch(() => []),
       ]);
-      setChatMessages(chats);
-      setWithdrawalRequests(withdrawals);
+      setChatMessages(Array.isArray(chats) ? chats : []);
+      setWithdrawalRequests(Array.isArray(withdrawals) ? withdrawals : []);
       if (current.isAdmin) {
         const [aChats, aWithdrawals] = await Promise.all([
           api.getAdminChats().catch(() => []),
           api.getAdminWithdrawalRequests().catch(() => []),
         ]);
-        setAdminChats(aChats);
-        setAdminWithdrawals(aWithdrawals);
+        setAdminChats(Array.isArray(aChats) ? aChats : []);
+        setAdminWithdrawals(Array.isArray(aWithdrawals) ? aWithdrawals : []);
       }
     } catch {
       // ignore transient errors
@@ -459,10 +462,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             api.getNotifications().catch(() => []),
           ]);
           if (active) {
-            setBalances(bals);
-            if (notifs.length > 0) {
-              setNotifications(notifs);
-              localStorage.setItem('pgf_notifications', JSON.stringify(notifs));
+            const safeBals = Array.isArray(bals) ? bals : [];
+            const safeNotifs = Array.isArray(notifs) ? notifs : [];
+            setBalances(safeBals);
+            if (safeNotifs.length > 0) {
+              setNotifications(safeNotifs);
+              localStorage.setItem('pgf_notifications', JSON.stringify(safeNotifs));
             }
           }
         } catch {
@@ -489,9 +494,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         api.getBalances().catch(() => []),
         api.getNotifications().catch(() => []),
       ]);
-      setBalances(bals);
-      setNotifications(notifs);
-      localStorage.setItem('pgf_notifications', JSON.stringify(notifs));
+      const safeBals = Array.isArray(bals) ? bals : [];
+      const safeNotifs = Array.isArray(notifs) ? notifs : [];
+      setBalances(safeBals);
+      setNotifications(safeNotifs);
+      localStorage.setItem('pgf_notifications', JSON.stringify(safeNotifs));
     }
     return res;
   };
@@ -514,7 +521,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         api.getBalances().catch(() => []),
         api.getProfile().catch(() => null),
       ]);
-      setBalances(bals);
+      setBalances(Array.isArray(bals) ? bals : []);
       if (profile) setUser(profile);
     } catch (err) {
       console.warn('Refresh data failed:', err);
@@ -523,7 +530,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const fetchTransactions = useCallback(async (coin?: string | null) => {
     try {
-      return await api.getTransactions(coin);
+      const res = await api.getTransactions(coin);
+      return Array.isArray(res) ? res : [];
     } catch {
       return [];
     }
@@ -578,7 +586,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const markNotificationRead = useCallback((id: string) => {
     setNotifications((prev) => {
-      const list = prev.map((n) => (n.id === id ? { ...n, read: true } : n));
+      const safePrev = Array.isArray(prev) ? prev : [];
+      const list = safePrev.map((n) => (n.id === id ? { ...n, read: true } : n));
       localStorage.setItem('pgf_notifications', JSON.stringify(list));
       return list;
     });
@@ -586,7 +595,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const markAllNotificationsRead = useCallback(() => {
     setNotifications((prev) => {
-      const list = prev.map((n) => ({ ...n, read: true }));
+      const safePrev = Array.isArray(prev) ? prev : [];
+      const list = safePrev.map((n) => ({ ...n, read: true }));
       localStorage.setItem('pgf_notifications', JSON.stringify(list));
       return list;
     });

@@ -88,7 +88,8 @@ export default function SpendingAnalysisChart({
       });
     }
 
-    transactions.forEach((tx) => {
+    const safeTransactions = Array.isArray(transactions) ? transactions : [];
+    safeTransactions.forEach((tx) => {
       if (tx.status === 'failed') return;
       if (scope === 'spending' && !OUTFLOW_TYPES.has(tx.type)) return;
 
