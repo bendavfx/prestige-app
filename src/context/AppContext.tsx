@@ -25,6 +25,7 @@ interface AppContextValue {
   user: User | null;
   setUser: React.Dispatch<React.SetStateAction<User | null>>;
   login: (email: string, password: string) => Promise<{ token: string; user: User }>;
+  establishSession: (token: string, nextUser: User) => Promise<void>;
   logout: () => void;
   coinRates: Record<string, number>;
   coinChanges: Record<string, number>;
@@ -485,26 +486,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [fetchRates]);
 
+  const establishSession = useCallback(async (token: string, nextUser: User) => {
+    localStorage.setItem('token', token);
+    setUser(nextUser);
+    const [bals, notifs] = await Promise.all([
+      api.getBalances().catch(() => []),
+      api.getNotifications().catch(() => []),
+    ]);
+    const safeBals = Array.isArray(bals) ? bals : [];
+    const safeNotifs = Array.isArray(notifs) ? notifs : [];
+    setBalances(safeBals);
+    setNotifications(safeNotifs);
+    localStorage.setItem('pgf_notifications', JSON.stringify(safeNotifs));
+  }, []);
+
   const login = async (email: string, password: string) => {
     const res = await api.login(email, password);
     if (res.token) {
-      localStorage.setItem('token', res.token);
-      setUser(res.user);
-      const [bals, notifs] = await Promise.all([
-        api.getBalances().catch(() => []),
-        api.getNotifications().catch(() => []),
-      ]);
-      const safeBals = Array.isArray(bals) ? bals : [];
-      const safeNotifs = Array.isArray(notifs) ? notifs : [];
-      setBalances(safeBals);
-      setNotifications(safeNotifs);
-      localStorage.setItem('pgf_notifications', JSON.stringify(safeNotifs));
+      await establishSession(res.token, res.user);
     }
     return res;
   };
 
   const logout = () => {
     localStorage.removeItem('token');
+    localStorage.removeItem('pgf_notifications');
     setUser(null);
     setBalances([]);
     setNotifications([]);
@@ -613,6 +619,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         user,
         setUser,
         login,
+        establishSession,
         logout,
         coinRates,
         coinChanges,

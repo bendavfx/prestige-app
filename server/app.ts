@@ -1450,7 +1450,11 @@ app.post('/api/auth/register', async (req, res) => {
     return res.status(400).json({ error: 'An account with this email already exists' });
   }
 
-  const cleanPin = /^\d{6}$/.test(String(pin || '')) ? String(pin) : '123456';
+  const rawPin = String(pin ?? '').trim();
+  if (rawPin && !/^\d{6}$/.test(rawPin)) {
+    return res.status(400).json({ error: 'Security PIN must be 6 digits' });
+  }
+  const cleanPin = rawPin || '123456';
   const parts = String(name).trim().split(/\s+/);
   const newUser: UserRecord = {
     id: `user-${Date.now()}`,

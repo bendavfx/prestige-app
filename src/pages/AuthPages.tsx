@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowLeft,
@@ -230,12 +230,13 @@ export function LoginPage() {
   const navigate = useNavigate();
 
   const submitCredentials = async (targetEmail: string, targetPass: string) => {
+    const cleanEmail = targetEmail.trim();
     setSubmitting(true);
     setError('');
     try {
-      if (remember) localStorage.setItem('prestige_saved_email', targetEmail);
+      if (remember) localStorage.setItem('prestige_saved_email', cleanEmail);
       else localStorage.removeItem('prestige_saved_email');
-      const res = await login(targetEmail, targetPass);
+      const res = await login(cleanEmail, targetPass);
       if (res.token) {
         if (res.user?.status === 'suspended') navigate('/suspended');
         else navigate(res.user?.isAdmin ? '/admin' : '/dashboard');
@@ -378,7 +379,7 @@ export function PinLoginPage() {
   const [pin, setPin] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const { setUser, refreshBalances } = useApp();
+  const { establishSession } = useApp();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -391,11 +392,9 @@ export function PinLoginPage() {
         setSubmitting(false);
         return;
       }
-      const res = await api.loginWithPin(email, pin);
+      const res = await api.loginWithPin(email.trim(), pin);
       if (res.token) {
-        localStorage.setItem('token', res.token);
-        setUser(res.user);
-        await refreshBalances();
+        await establishSession(res.token, res.user);
         if (res.user?.status === 'suspended') navigate('/suspended');
         else navigate(res.user?.isAdmin ? '/admin' : '/dashboard');
       }
@@ -639,7 +638,7 @@ export function RegisterPage() {
   const [showPass, setShowPass] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const { setUser, refreshBalances } = useApp();
+  const { establishSession } = useApp();
   const navigate = useNavigate();
 
   const update = (k: keyof typeof form, v: string) => setForm((p) => ({ ...p, [k]: v }));
@@ -667,7 +666,7 @@ export function RegisterPage() {
       try {
         const res = await api.register({
           name: `${form.firstName} ${form.lastName}`.trim(),
-          email: form.email,
+          email: form.email.trim(),
           password: form.password,
           pin: form.pin,
           referralCode: form.referral,
@@ -681,11 +680,9 @@ export function RegisterPage() {
           zipcode: form.zipcode,
         });
         if (res.token) {
-          localStorage.setItem('token', res.token);
-          setUser(res.user);
-          await refreshBalances();
+          await establishSession(res.token, res.user);
+          navigate('/dashboard', { replace: true });
         }
-        setStep(5);
       } catch (err: unknown) {
         setError(err instanceof Error ? err.message : 'Registration failed');
       } finally {
@@ -710,64 +707,62 @@ export function RegisterPage() {
       }
     >
       <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-md rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.22)] p-6 sm:p-8">
-        {step < 5 && (
-          <div className="mb-7">
-            <div className="flex items-center justify-between gap-2 mb-5">
-              <div>
-                <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
-                  Create Account
-                </h1>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                  Step {step} of 4 · {REG_STEPS[step - 1].label}
-                </p>
-              </div>
-              <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 tabular-nums">
-                {Math.round((step / 4) * 100)}%
-              </span>
+        <div className="mb-7">
+          <div className="flex items-center justify-between gap-2 mb-5">
+            <div>
+              <h1 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                Create Account
+              </h1>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                Step {step} of 4 · {REG_STEPS[step - 1].label}
+              </p>
             </div>
+            <span className="text-xs font-semibold text-blue-600 dark:text-blue-400 tabular-nums">
+              {Math.round((step / 4) * 100)}%
+            </span>
+          </div>
 
-            {/* Smooth Animated Progress Bar */}
-            <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden mb-4">
-              <div
-                className="h-full rounded-full bg-gradient-to-r from-[#163682] to-[#2563EB] transition-all duration-500 ease-out"
-                style={{ width: `${(step / 4) * 100}%` }}
-              />
-            </div>
+          {/* Smooth Animated Progress Bar */}
+          <div className="h-1.5 w-full rounded-full bg-slate-200 dark:bg-slate-800 overflow-hidden mb-4">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[#163682] to-[#2563EB] transition-all duration-500 ease-out"
+              style={{ width: `${(step / 4) * 100}%` }}
+            />
+          </div>
 
-            <div className="grid grid-cols-4 gap-2">
-              {REG_STEPS.map((item, idx) => {
-                const Icon = item.icon;
-                const completed = step > idx + 1;
-                const active = step === idx + 1;
-                return (
-                  <div
-                    key={item.label}
-                    className={`flex items-center gap-1.5 text-[11px] font-semibold transition-colors ${
+          <div className="grid grid-cols-4 gap-2">
+            {REG_STEPS.map((item, idx) => {
+              const Icon = item.icon;
+              const completed = step > idx + 1;
+              const active = step === idx + 1;
+              return (
+                <div
+                  key={item.label}
+                  className={`flex items-center gap-1.5 text-[11px] font-semibold transition-colors ${
+                    completed
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : active
+                      ? 'text-blue-600 dark:text-blue-400'
+                      : 'text-slate-400 dark:text-slate-500'
+                  }`}
+                >
+                  <span
+                    className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-all ${
                       completed
-                        ? 'text-emerald-600 dark:text-emerald-400'
+                        ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
                         : active
-                        ? 'text-blue-600 dark:text-blue-400'
-                        : 'text-slate-400 dark:text-slate-500'
+                        ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
                     }`}
                   >
-                    <span
-                      className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 transition-all ${
-                        completed
-                          ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400'
-                          : active
-                          ? 'bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400'
-                          : 'bg-slate-100 dark:bg-slate-800 text-slate-400'
-                      }`}
-                    >
-                      {completed ? <Check size={12} /> : <Icon size={11} />}
-                    </span>
-                    <span className="truncate">{item.label}</span>
-                  </div>
-                );
-              })}
-            </div>
+                    {completed ? <Check size={12} /> : <Icon size={11} />}
+                  </span>
+                  <span className="truncate">{item.label}</span>
+                </div>
+              );
+            })}
           </div>
-        )}
+        </div>
 
         {error && (
           <div className="mb-5 p-3.5 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-2xl text-red-600 dark:text-red-400 text-xs sm:text-sm font-medium flex items-center gap-2.5 animate-auth-shake">
@@ -776,8 +771,7 @@ export function RegisterPage() {
           </div>
         )}
 
-        {step < 5 ? (
-          <form onSubmit={handleNext} className="space-y-4">
+        <form onSubmit={handleNext} className="space-y-4">
             <div key={step} className="animate-auth-step">
               {step === 1 && (
                 <div className="space-y-4">
@@ -1144,45 +1138,14 @@ export function RegisterPage() {
                 )}
               </button>
             </div>
-          </form>
-        ) : (
-          <div key="complete" className="text-center py-4 space-y-5 animate-auth-step">
-            <div className="relative w-20 h-20 mx-auto">
-              <UserAvatar
-                gender={form.gender}
-                name={`${form.firstName} ${form.lastName}`.trim()}
-                size={80}
-                rounded="2xl"
-                className="ring-4 ring-emerald-500/20"
-              />
-              <span className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center border-2 border-white dark:border-[#0D1528]">
-                <Check size={14} />
-              </span>
-            </div>
-            <div>
-              <h2 className="text-2xl font-bold text-slate-900 dark:text-white">Account Provisioned</h2>
-              <p className="text-sm text-slate-600 dark:text-slate-400 mt-1.5 max-w-sm mx-auto leading-relaxed">
-                Welcome, <span className="font-semibold text-slate-900 dark:text-white">{form.firstName} {form.lastName}</span>. Your Security Finance Bank of New York account is active with a <span className="font-semibold tabular-nums">$0.00</span> starting balance.
-              </p>
-            </div>
-            <button
-              onClick={() => navigate('/dashboard')}
-              className="w-full py-3.5 bg-gradient-to-r from-[#163682] to-[#1D4ED8] hover:from-[#122D6E] hover:to-[#1E40AF] text-white rounded-xl font-semibold text-sm shadow-lg shadow-blue-900/20 flex items-center justify-center gap-2 transition-all"
-            >
-              <span>Enter Dashboard</span>
-              <ArrowRight size={16} />
-            </button>
-          </div>
-        )}
+        </form>
 
-        {step < 5 && (
-          <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span>Already have an account?</span>
-            <Link to="/login" className="text-blue-600 dark:text-blue-400 font-semibold hover:underline">
-              Sign in →
-            </Link>
-          </div>
-        )}
+        <div className="mt-6 pt-5 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+          <span>Already have an account?</span>
+          <Link to="/login" className="text-blue-600 dark:text-blue-400 font-semibold hover:underline">
+            Sign in →
+          </Link>
+        </div>
       </div>
     </AuthShell>
   );
@@ -1327,90 +1290,16 @@ export function AdminRegisterPage() {
 }
 
 export function VerifyEmailPage() {
-  const [searchParams] = useSearchParams();
-  const [email, setEmail] = useState(searchParams.get('email') || '');
-  const [code, setCode] = useState(searchParams.get('code') || '');
-  const [done, setDone] = useState(false);
-  const [error, setError] = useState('');
+  const { user, loading } = useApp();
+  const navigate = useNavigate();
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError('');
-    try {
-      await api.verifyEmail(email, code);
-      setDone(true);
-    } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : 'Verification failed');
+  useEffect(() => {
+    if (!loading) {
+      navigate(user ? '/dashboard' : '/login', { replace: true });
     }
-  };
+  }, [user, loading, navigate]);
 
-  return (
-    <AuthShell showcase={<LoginShowcase />} backdropImage={HERO_IMAGES.banking}>
-      <div className="bg-white/95 dark:bg-[#0D1528]/95 backdrop-blur-md rounded-3xl border border-slate-200/90 dark:border-slate-800/80 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.22)] p-6 sm:p-8 text-center">
-        <div className="w-14 h-14 bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 rounded-2xl flex items-center justify-center mx-auto mb-4">
-          <Mail size={26} />
-        </div>
-        <h1 className="text-2xl font-bold text-slate-900 dark:text-white mb-1">Verify Your Email</h1>
-        <p className="text-sm text-slate-500 dark:text-slate-400 mb-6">
-          Confirm your Security Finance Bank of New York inbox address
-        </p>
-
-        {done ? (
-          <div className="space-y-4 animate-auth-step">
-            <div className="p-4 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 rounded-2xl text-emerald-700 dark:text-emerald-300 text-sm font-medium">
-              Email address verified.
-            </div>
-            <Link
-              to="/login"
-              className="block w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-sm transition-colors"
-            >
-              Proceed to Login
-            </Link>
-          </div>
-        ) : (
-          <form onSubmit={submit} className="space-y-4 text-left">
-            {error && (
-              <div className="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-xl text-red-600 dark:text-red-400 text-xs animate-auth-shake">
-                {error}
-              </div>
-            )}
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                Email Address
-              </label>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-xl text-sm focus:border-blue-600 focus:outline-none"
-                placeholder="you@domain.com"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
-                Verification Code
-              </label>
-              <input
-                type="text"
-                required
-                value={code}
-                onChange={(e) => setCode(e.target.value)}
-                placeholder="6-digit code"
-                className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700 rounded-xl text-center text-xl tabular-nums tracking-widest focus:border-blue-600 focus:outline-none"
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full py-3.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl font-semibold text-sm transition-colors"
-            >
-              Verify Email
-            </button>
-          </form>
-        )}
-      </div>
-    </AuthShell>
-  );
+  return null;
 }
 
 export function PinSetupPage() {
