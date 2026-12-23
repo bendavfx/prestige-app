@@ -34,6 +34,7 @@ interface MonthlyPoint {
 const FIAT_SET = new Set(FIAT_CURRENCIES.map((f) => f.symbol.toUpperCase()));
 
 const OUTFLOW_TYPES = new Set([
+  'send',
   'bank_transfer',
   'cash_transfer',
   'crypto_transfer',

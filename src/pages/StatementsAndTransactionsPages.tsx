@@ -22,12 +22,14 @@ function isDebitTx(type: string): boolean {
     'send',
     'withdrawal',
     'p2p_send',
+    'p2p_transfer_out',
     'bank_transfer',
     'cash_transfer',
     'crypto_transfer',
     'vault_deposit',
     'loan_payment',
     'investment',
+    'card_purchase',
     'admin_debit',
   ].includes(type);
 }

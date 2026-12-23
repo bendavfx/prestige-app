@@ -512,7 +512,7 @@ export function MyInvestmentsPage() {
           </div>
         ) : (
           investments.map((tx) => {
-            let meta: { planName?: string; rate?: string; period?: string; duration?: string } = {};
+            let meta: { planName?: string; rate?: string; period?: string; duration?: string; principalReturned?: boolean } = {};
             try {
               if (tx.admin_note) meta = JSON.parse(tx.admin_note);
             } catch {
@@ -525,8 +525,8 @@ export function MyInvestmentsPage() {
               durationDays,
               Math.max(0, Math.floor((Date.now() - new Date(tx.created_at).getTime()) / 86400000))
             );
-            const pct = Math.min(100, Math.round((elapsed / durationDays) * 100));
-            const completed = elapsed >= durationDays;
+            const pct = meta.principalReturned ? 100 : Math.min(100, Math.round((elapsed / durationDays) * 100));
+            const completed = Boolean(meta.principalReturned) || elapsed >= durationDays;
 
             return (
               <div

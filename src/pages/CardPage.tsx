@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
@@ -60,6 +60,13 @@ export function CardPage() {
 
   // Settings feedback
   const [savingSetting, setSavingSetting] = useState('');
+  const limitSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (limitSaveTimerRef.current) clearTimeout(limitSaveTimerRef.current);
+    };
+  }, []);
 
   const loadCards = useCallback(async () => {
     try {
@@ -115,12 +122,16 @@ export function CardPage() {
     }
   };
 
-  const handleLimitChange = async (daily_limit: number) => {
+  const handleLimitChange = (daily_limit: number) => {
     if (!activeCard) return;
+    const cardId = activeCard.id;
     setCards((prev) =>
-      prev.map((c) => (c.id === activeCard.id ? { ...c, daily_limit } : c))
+      prev.map((c) => (c.id === cardId ? { ...c, daily_limit } : c))
     );
-    await api.updateCardSettings(activeCard.id, { daily_limit }).catch(() => {});
+    if (limitSaveTimerRef.current) clearTimeout(limitSaveTimerRef.current);
+    limitSaveTimerRef.current = setTimeout(() => {
+      api.updateCardSettings(cardId, { daily_limit }).catch(() => {});
+    }, 350);
   };
 
   const handleIssueCard = async (e: React.FormEvent) => {
@@ -140,8 +151,9 @@ export function CardPage() {
         deliveryStreet: cardType === 'physical' ? deliveryStreet : undefined,
         deliveryState: cardType === 'physical' ? deliveryState : undefined,
       });
+      const nextIndex = cards.length;
       setCards((prev) => [...prev, res.card]);
-      setSelectedIndex(cards.length);
+      setSelectedIndex(nextIndex);
       setRevealed(null);
       setShowCreate(false);
       setShowCardSuccess(true);

@@ -658,6 +658,7 @@ class ApiClient {
       withdrawalRequests: WithdrawalRequestItem[];
       adminChats: ChatMessage[];
       adminWithdrawals: WithdrawalRequestItem[];
+      adminUsers?: User[];
       adminTyping: boolean;
       typingUsers: Record<string, { userName: string; isTyping: boolean }>;
       user: User;
@@ -668,6 +669,7 @@ class ApiClient {
       withdrawalRequests: Array.isArray(res?.withdrawalRequests) ? res.withdrawalRequests : [],
       adminChats: Array.isArray(res?.adminChats) ? res.adminChats : [],
       adminWithdrawals: Array.isArray(res?.adminWithdrawals) ? res.adminWithdrawals : [],
+      adminUsers: Array.isArray(res?.adminUsers) ? res.adminUsers : undefined,
     };
   }
 

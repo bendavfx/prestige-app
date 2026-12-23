@@ -74,11 +74,29 @@ function broadcastWithdrawalEvent(
   broadcastToAdmins(event);
 }
 
+function broadcastUserEvent(
+  type: 'user:registered' | 'user:updated' | 'user:deleted',
+  payload: unknown
+) {
+  const event = { type, payload };
+  broadcastToAdmins(event);
+  if (
+    type === 'user:updated' &&
+    payload &&
+    typeof payload === 'object' &&
+    'id' in payload &&
+    typeof (payload as { id?: unknown }).id === 'string'
+  ) {
+    broadcastToUser((payload as { id: string }).id, event);
+  }
+}
+
 setRealtimeHooks({
   broadcastToUser,
   broadcastChatMessage,
   broadcastTypingStatus,
   broadcastWithdrawalEvent,
+  broadcastUserEvent,
 });
 
 function attachWebSocketServer(httpServer: http.Server) {

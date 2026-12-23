@@ -14,6 +14,7 @@ export function WithdrawalAgentPanel({
   narration,
   buttonLabel = 'Chat with Agent to Withdraw',
   disabled = false,
+  availableBalance,
   onSubmitted,
 }: {
   method: string;
@@ -23,11 +24,13 @@ export function WithdrawalAgentPanel({
   narration?: string;
   buttonLabel?: string;
   disabled?: boolean;
+  availableBalance?: number;
   onSubmitted?: () => void;
 }) {
   const navigate = useNavigate();
   const {
     user,
+    balances,
     wsConnected,
     chatMessages,
     sendRealtimeChat,
@@ -43,13 +46,13 @@ export function WithdrawalAgentPanel({
   const [replyInput, setReplyInput] = useState('');
   const [sendingMsg, setSendingMsg] = useState(false);
   const [submittedRequestId, setSubmittedRequestId] = useState<string | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
+  const chatScrollRef = useRef<HTMLDivElement>(null);
   const typingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastTypingEmitRef = useRef<number>(0);
 
   useEffect(() => {
-    if (chatOpen) {
-      endRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (chatOpen && chatScrollRef.current) {
+      chatScrollRef.current.scrollTop = chatScrollRef.current.scrollHeight;
     }
   }, [chatMessages.length, chatOpen, adminTyping]);
 
@@ -77,6 +80,19 @@ export function WithdrawalAgentPanel({
     }
     if (isNaN(num) || num <= 0) {
       setError('Please enter a valid withdrawal amount.');
+      return;
+    }
+    const upperCur = currency.toUpperCase();
+    const avail =
+      availableBalance !== undefined
+        ? availableBalance
+        : balances.find((b) => b.coin.toUpperCase() === upperCur)?.balance ?? 0;
+    if (avail <= 0 || num > avail) {
+      setError(
+        `Insufficient funds. Available ${upperCur} balance: ${avail.toLocaleString(undefined, {
+          maximumFractionDigits: 6,
+        })}.`
+      );
       return;
     }
     setSubmitting(true);
@@ -227,7 +243,7 @@ export function WithdrawalAgentPanel({
 
         {chatOpen && (
           <>
-            <div className="max-h-60 overflow-y-auto p-3.5 space-y-2.5 bg-[#F7F9FD] dark:bg-[#070C18]/75">
+            <div ref={chatScrollRef} className="max-h-60 overflow-y-auto p-3.5 space-y-2.5 bg-[#F7F9FD] dark:bg-[#070C18]/75">
               {recentMessages.length === 0 && !adminTyping ? (
                 <p className="text-xs text-slate-500 dark:text-slate-400 text-center py-5">
                   Submit your withdrawal details above or send a message below to chat directly with an agent.
@@ -277,7 +293,6 @@ export function WithdrawalAgentPanel({
                   </div>
                 </div>
               )}
-              <div ref={endRef} />
             </div>
 
             <form

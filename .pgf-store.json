@@ -107,7 +107,7 @@
     {
       "userId": "user-demo-1",
       "coin": "USD",
-      "balance": 50050
+      "balance": 62050
     },
     {
       "userId": "user-demo-1",
@@ -201,6 +201,19 @@
     }
   ],
   "transactions": [
+    {
+      "id": "invprin-tx-1001",
+      "userId": "user-demo-1",
+      "reference": "PGF-INV-948210-MAT",
+      "type": "investment_maturity",
+      "category": "Principal Returned",
+      "coin": "USD",
+      "amount": 12000,
+      "status": "successful",
+      "narration": "Matured principal returned (Basic Crypto)",
+      "admin_note": "Maturity Return (Basic Crypto)",
+      "created_at": "2026-12-04T06:00:00.000Z"
+    },
     {
       "id": "invret-tx-1001-day-10",
       "userId": "user-demo-1",
@@ -341,7 +354,7 @@
       "amount": 12000,
       "status": "successful",
       "narration": "Subscription to Basic Crypto Plan (1.5% Daily)",
-      "admin_note": "{\"planName\":\"Basic Crypto\",\"rate\":\"1.5\",\"period\":\"Daily\",\"duration\":\"10 Days\",\"creditedDays\":[1,2,3,4,5,6,7,8,9,10]}",
+      "admin_note": "{\"planName\":\"Basic Crypto\",\"rate\":\"1.5\",\"period\":\"Daily\",\"duration\":\"10 Days\",\"creditedDays\":[1,2,3,4,5,6,7,8,9,10],\"principalReturned\":true,\"maturedAt\":\"2026-12-04T06:00:00.000Z\"}",
       "created_at": "2026-11-25T00:43:49.594Z"
     },
     {
@@ -599,6 +612,17 @@
     }
   ],
   "notifications": [
+    {
+      "id": "notif-1798035262722-7f29",
+      "userId": "user-demo-1",
+      "type": "investment",
+      "coin": "USD",
+      "title": "Investment Matured",
+      "message": "Your principal of 12,000 USD from Basic Crypto has been returned to your wallet balance.",
+      "status": "successful",
+      "read": false,
+      "timestamp": "2026-12-04T06:00:00.000Z"
+    },
     {
       "id": "notif-1",
       "userId": "user-demo-1",

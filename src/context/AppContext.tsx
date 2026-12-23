@@ -63,6 +63,7 @@ interface AppContextValue {
   adminChats: ChatMessage[];
   withdrawalRequests: WithdrawalRequestItem[];
   adminWithdrawals: WithdrawalRequestItem[];
+  adminUsers: User[];
   unreadSupportCount: number;
   clearUnreadSupport: () => void;
   refreshSupportData: () => Promise<void>;
@@ -121,6 +122,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [adminChats, setAdminChats] = useState<ChatMessage[]>([]);
   const [withdrawalRequests, setWithdrawalRequests] = useState<WithdrawalRequestItem[]>([]);
   const [adminWithdrawals, setAdminWithdrawals] = useState<WithdrawalRequestItem[]>([]);
+  const [adminUsers, setAdminUsers] = useState<User[]>([]);
   const [unreadSupportCount, setUnreadSupportCount] = useState(0);
   const [adminTyping, setAdminTyping] = useState(false);
   const [typingUsers, setTypingUsers] = useState<Record<string, { userName: string; isTyping: boolean }>>({});
@@ -189,12 +191,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setChatMessages(Array.isArray(chats) ? chats : []);
       setWithdrawalRequests(Array.isArray(withdrawals) ? withdrawals : []);
       if (current.isAdmin) {
-        const [aChats, aWithdrawals] = await Promise.all([
+        const [aChats, aWithdrawals, aUsers] = await Promise.all([
           api.getAdminChats().catch(() => []),
           api.getAdminWithdrawalRequests().catch(() => []),
+          api.getAdminUsers().catch(() => []),
         ]);
         setAdminChats(Array.isArray(aChats) ? aChats : []);
         setAdminWithdrawals(Array.isArray(aWithdrawals) ? aWithdrawals : []);
+        setAdminUsers(Array.isArray(aUsers) ? aUsers : []);
       }
     } catch {
       // ignore transient errors
@@ -213,6 +217,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       setAdminChats([]);
       setWithdrawalRequests([]);
       setAdminWithdrawals([]);
+      setAdminUsers([]);
       setUnreadSupportCount(0);
       setAdminTyping(false);
       setTypingUsers({});
@@ -254,9 +259,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (userRef.current?.isAdmin) {
           if (Array.isArray(res.adminChats)) setAdminChats(res.adminChats);
           if (Array.isArray(res.adminWithdrawals)) setAdminWithdrawals(res.adminWithdrawals);
+          if (Array.isArray(res.adminUsers)) setAdminUsers(res.adminUsers);
           setTypingUsers(res.typingUsers || {});
         }
-        if (res.user && userRef.current && res.user.kyc_status !== userRef.current.kyc_status) {
+        if (
+          res.user &&
+          userRef.current &&
+          (res.user.kyc_status !== userRef.current.kyc_status ||
+            res.user.status !== userRef.current.status ||
+            res.user.name !== userRef.current.name ||
+            res.user.email !== userRef.current.email ||
+            res.user.account_number !== userRef.current.account_number)
+        ) {
           setUser(res.user);
         }
       } catch {
@@ -410,6 +424,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             }
           } else if (msg.type === 'balance:updated') {
             refreshBalances();
+          } else if (msg.type === 'user:registered' && msg.payload) {
+            const newU = msg.payload as User;
+            if (userRef.current?.isAdmin) {
+              setAdminUsers((prev) =>
+                prev.some((u) => u.id === newU.id)
+                  ? prev.map((u) => (u.id === newU.id ? { ...u, ...newU } : u))
+                  : [newU, ...prev]
+              );
+            }
+          } else if (msg.type === 'user:updated' && msg.payload) {
+            const updatedU = msg.payload as User;
+            if (userRef.current && updatedU.id === userRef.current.id) {
+              setUser((prev) => (prev ? { ...prev, ...updatedU } : updatedU));
+            }
+            if (userRef.current?.isAdmin) {
+              setAdminUsers((prev) =>
+                prev.some((u) => u.id === updatedU.id)
+                  ? prev.map((u) => (u.id === updatedU.id ? { ...u, ...updatedU } : u))
+                  : [updatedU, ...prev]
+              );
+            }
+          } else if (msg.type === 'user:deleted' && msg.payload) {
+            const deletedId = (msg.payload as { id?: string }).id;
+            if (deletedId && userRef.current?.isAdmin) {
+              setAdminUsers((prev) => prev.filter((u) => u.id !== deletedId));
+            }
           }
         } catch {
           // ignore invalid frame
@@ -518,6 +558,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setAdminChats([]);
     setWithdrawalRequests([]);
     setAdminWithdrawals([]);
+    setAdminUsers([]);
     setUnreadSupportCount(0);
   };
 
@@ -656,6 +697,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         adminChats,
         withdrawalRequests,
         adminWithdrawals,
+        adminUsers,
         unreadSupportCount,
         clearUnreadSupport,
         refreshSupportData,

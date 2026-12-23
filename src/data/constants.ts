@@ -56,7 +56,7 @@ export const FIAT_USD_VALUES: Record<string, number> = Object.fromEntries(
 
 export const QUICK_ACTIONS = [
   { id: 'p2p', icon: 'UserCheck', label: 'P2P Transfer', color: 'bg-slate-900 dark:bg-blue-600', path: '/transfer-p2p' },
-  { id: 'send', icon: 'ArrowUp', label: 'Send / Wire', color: 'bg-slate-700', path: '/send' },
+  { id: 'send', icon: 'ArrowUp', label: 'Withdraw', color: 'bg-slate-700', path: '/send' },
   { id: 'receive', icon: 'ArrowDown', label: 'Deposit', color: 'bg-slate-700', path: '/deposit' },
   { id: 'cards', icon: 'CreditCard', label: 'Cards', color: 'bg-slate-700', path: '/card' },
   { id: 'vaults', icon: 'PiggyBank', label: 'Vaults', color: 'bg-slate-700', path: '/vaults' },

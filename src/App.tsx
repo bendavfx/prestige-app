@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { ThemeProvider } from './context/ThemeContext';
 import { AppProvider, useApp } from './context/AppContext';
 import { LoadingSpinner } from './components/LayoutChrome';
@@ -64,6 +64,7 @@ import {
   WalletAddressesPage,
 } from './pages/SettingsAndProfilePages';
 import { AdminDashboardPage, AdminUserDetailPage } from './pages/AdminPages';
+import AdminSupportPage from './pages/AdminSupportPage';
 import SupportPage from './pages/SupportPage';
 import MovableLiveChatButton from './components/MovableLiveChatButton';
 
@@ -82,11 +83,20 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [pathname]);
+  return null;
+}
+
 function AppShell() {
   const { selectedTransaction, showTransactionModal, setShowTransactionModal } = useApp();
 
   return (
     <>
+      <ScrollToTop />
       <Routes>
         {/* Public & Auth */}
         <Route path="/" element={<LandingPage />} />
@@ -149,6 +159,7 @@ function AppShell() {
 
         {/* Admin Console */}
         <Route path="/admin" element={<AdminRoute><AdminDashboardPage /></AdminRoute>} />
+        <Route path="/admin/support" element={<AdminRoute><AdminSupportPage /></AdminRoute>} />
         <Route path="/admin/user/:userId" element={<AdminRoute><AdminUserDetailPage /></AdminRoute>} />
 
         {/* Fallback */}

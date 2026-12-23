@@ -302,7 +302,7 @@ export function DashboardDrawer({ isOpen, onClose }: { isOpen: boolean; onClose:
             className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl font-medium text-sm text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             <ArrowLeftRight size={18} />
-            <span>Send & Transfer</span>
+            <span>Withdraw &amp; Transfer</span>
           </button>
 
           <div>

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -19,7 +19,6 @@ import {
   Receipt,
   RefreshCw,
   Search,
-  Send,
   ShieldAlert,
   ShieldCheck,
   SlidersHorizontal,
@@ -48,9 +47,9 @@ import {
 } from '../types';
 import { FIAT_CURRENCIES, UNIQUE_CRYPTO_SYMBOLS, formatMoney } from '../data/constants';
 import { LoadingSpinner } from '../components/LayoutChrome';
-import { AgentAvatar, UserAvatar } from '../components/BrandAssets';
+import { UserAvatar } from '../components/BrandAssets';
 
-type AdminTab = 'users' | 'withdrawals' | 'chats' | 'transactions' | 'loans_deposits' | 'addresses';
+type AdminTab = 'users' | 'withdrawals' | 'transactions' | 'loans_deposits' | 'addresses';
 type UserFilter = 'all' | 'needs_kyc' | 'verified' | 'suspended';
 type UserDetailTab = 'balances' | 'profile' | 'security' | 'transactions' | 'requests';
 
@@ -94,14 +93,19 @@ export function AdminDashboardPage() {
     wsConnected,
     adminChats,
     adminWithdrawals,
-    sendAdminRealtimeReply,
+    adminUsers,
     refreshSupportData,
-    typingUsers,
-    sendTypingStatus,
   } = useApp();
 
-  const initialTab = (searchParams.get('tab') as AdminTab) || 'users';
+  const rawInitialTab = searchParams.get('tab') || 'users';
   const initialChatUser = searchParams.get('chatUser') || '';
+  const initialTab: AdminTab =
+    rawInitialTab === 'withdrawals' ||
+    rawInitialTab === 'transactions' ||
+    rawInitialTab === 'loans_deposits' ||
+    rawInitialTab === 'addresses'
+      ? rawInitialTab
+      : 'users';
 
   const [tab, setTab] = useState<AdminTab>(initialTab);
   const [loading, setLoading] = useState(true);
@@ -121,15 +125,9 @@ export function AdminDashboardPage() {
   const [addrEdits, setAddrEdits] = useState<Record<string, string>>({});
   const [savedAddrId, setSavedAddrId] = useState<string>('');
 
-  const [activeChatUserId, setActiveChatUserId] = useState<string>(initialChatUser);
-  const [replyText, setReplyText] = useState<Record<string, string>>({});
   const [actionMessage, setActionMessage] = useState('');
   const [actionError, setActionError] = useState('');
   const [busyUserId, setBusyUserId] = useState<string>('');
-
-  const chatBottomRef = useRef<HTMLDivElement>(null);
-  const adminTypingTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const lastAdminTypingEmitRef = useRef<number>(0);
 
   const loadAll = useCallback(
     async (silent = false) => {
@@ -160,22 +158,58 @@ export function AdminDashboardPage() {
   );
 
   useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
     loadAll();
   }, [loadAll]);
 
+  // Reflect live WebSocket / polling user registrations & edits automatically
   useEffect(() => {
-    if (tab === 'chats') {
-      chatBottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (adminUsers.length > 0) {
+      setUsers(adminUsers);
     }
-  }, [adminChats.length, tab, activeChatUserId, typingUsers]);
+  }, [adminUsers]);
 
-  const switchTab = (nextTab: AdminTab, chatUid?: string) => {
+  // Lightweight background refresh when viewing Users so newly created accounts always appear promptly
+  useEffect(() => {
+    if (tab !== 'users') return;
+    const timer = setInterval(() => {
+      api.getAdminUsers().then((list) => {
+        if (Array.isArray(list)) setUsers(list);
+      }).catch(() => {});
+    }, 8000);
+    return () => clearInterval(timer);
+  }, [tab]);
+
+  // Redirect legacy /admin?tab=chats links to the dedicated full-page support desk
+  useEffect(() => {
+    const urlTab = searchParams.get('tab');
+    if (urlTab === 'chats') {
+      navigate(
+        initialChatUser ? `/admin/support?chatUser=${encodeURIComponent(initialChatUser)}` : '/admin/support',
+        { replace: true }
+      );
+      return;
+    }
+    if (
+      urlTab &&
+      (urlTab === 'users' ||
+        urlTab === 'withdrawals' ||
+        urlTab === 'transactions' ||
+        urlTab === 'loans_deposits' ||
+        urlTab === 'addresses') &&
+      urlTab !== tab
+    ) {
+      setTab(urlTab);
+      window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    }
+  }, [searchParams, tab, navigate, initialChatUser]);
+
+  const switchTab = (nextTab: AdminTab) => {
     setTab(nextTab);
-    if (chatUid) setActiveChatUserId(chatUid);
     const nextParams = new URLSearchParams();
     if (nextTab !== 'users') nextParams.set('tab', nextTab);
-    if (chatUid) nextParams.set('chatUser', chatUid);
     setSearchParams(nextParams, { replace: true });
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
   };
 
   const handleQuickKycApprove = async (e: React.MouseEvent, u: User) => {
@@ -226,36 +260,6 @@ export function AdminDashboardPage() {
     setAddresses((prev) => prev.map((a) => (a.coin_id === coinId ? updated : a)));
     setSavedAddrId(coinId);
     setTimeout(() => setSavedAddrId(''), 2000);
-  };
-
-  const handleAdminReplyChange = (userId: string, value: string) => {
-    setReplyText((prev) => ({ ...prev, [userId]: value }));
-    if (!value.trim()) {
-      if (adminTypingTimerRef.current) clearTimeout(adminTypingTimerRef.current);
-      sendTypingStatus(false, userId);
-      lastAdminTypingEmitRef.current = 0;
-      return;
-    }
-    const now = Date.now();
-    if (now - lastAdminTypingEmitRef.current > 1400) {
-      sendTypingStatus(true, userId);
-      lastAdminTypingEmitRef.current = now;
-    }
-    if (adminTypingTimerRef.current) clearTimeout(adminTypingTimerRef.current);
-    adminTypingTimerRef.current = setTimeout(() => {
-      sendTypingStatus(false, userId);
-      lastAdminTypingEmitRef.current = 0;
-    }, 2400);
-  };
-
-  const handleReplySend = async (userId: string) => {
-    const msg = replyText[userId]?.trim();
-    if (!msg) return;
-    if (adminTypingTimerRef.current) clearTimeout(adminTypingTimerRef.current);
-    lastAdminTypingEmitRef.current = 0;
-    sendTypingStatus(false, userId);
-    await sendAdminRealtimeReply(userId, msg);
-    setReplyText((prev) => ({ ...prev, [userId]: '' }));
   };
 
   const handleApproveWithdrawal = async (id: string, force = false) => {
@@ -313,7 +317,6 @@ export function AdminDashboardPage() {
     txStatusFilter === 'all' ? transactions : transactions.filter((t) => t.status === txStatusFilter);
 
   const chatThreadUsers = Array.from(new Set(adminChats.map((c) => c.userId)));
-  const selectedThreadUserId = activeChatUserId || chatThreadUsers[0] || '';
   const pendingWithdrawalsCount = adminWithdrawals.filter((w) => w.status === 'pending').length;
   const needsKycCount = users.filter((u) => !u.isAdmin && u.kyc_status !== 'approved').length;
   const pendingLoansCount = loans.filter((l) => l.status === 'pending').length;
@@ -322,14 +325,14 @@ export function AdminDashboardPage() {
     giftCards.filter((g) => g.status === 'pending').length;
 
   const navItems: Array<{
-    id: AdminTab;
+    id: AdminTab | 'support_page';
     label: string;
     count?: number;
     icon: React.ComponentType<{ size?: number; className?: string }>;
   }> = [
     { id: 'users', label: 'Clients & Accounts', count: users.length, icon: Users },
     { id: 'withdrawals', label: 'Withdrawals Desk', count: pendingWithdrawalsCount, icon: ArrowUpRight },
-    { id: 'chats', label: 'Live Support Desk', count: chatThreadUsers.length, icon: MessageCircle },
+    { id: 'support_page', label: 'Customer Support', count: chatThreadUsers.length, icon: MessageCircle },
     { id: 'transactions', label: 'All Transactions', count: transactions.length, icon: Receipt },
     {
       id: 'loans_deposits',
@@ -385,14 +388,17 @@ export function AdminDashboardPage() {
           <div className="bg-white dark:bg-[#0D1528] rounded-2xl border border-slate-200 dark:border-slate-800 p-2.5 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const active = tab === item.id;
+              const isSupportLink = item.id === 'support_page';
+              const active = !isSupportLink && tab === item.id;
               return (
                 <button
                   key={item.id}
-                  onClick={() => switchTab(item.id)}
+                  onClick={() => (isSupportLink ? navigate('/admin/support') : switchTab(item.id as AdminTab))}
                   className={`min-h-[46px] px-3.5 py-2.5 rounded-xl text-sm font-semibold flex items-center justify-between gap-2 transition-colors text-left ${
                     active
                       ? 'bg-slate-900 dark:bg-blue-600 text-white'
+                      : isSupportLink
+                      ? 'bg-emerald-50/90 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/50'
                       : 'text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800/70'
                   }`}
                 >
@@ -425,8 +431,9 @@ export function AdminDashboardPage() {
         </aside>
 
         {/* Main Workspace */}
-        <main className="min-w-0 space-y-6">
-          {/* Interactive KPI Summary Strip */}
+        <main className="min-w-0 space-y-5">
+          {/* Interactive KPI Summary Strip (shown on overview tab so other desks load straight at the top) */}
+          {tab === 'users' && (
           <div className="grid grid-cols-2 xl:grid-cols-4 gap-3.5">
             <button
               type="button"
@@ -506,6 +513,7 @@ export function AdminDashboardPage() {
               </div>
             </button>
           </div>
+          )}
 
           {actionMessage && (
             <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-emerald-700 dark:text-emerald-300 text-sm font-medium flex items-center justify-between gap-3">
@@ -704,7 +712,7 @@ export function AdminDashboardPage() {
                           <>
                             <button
                               type="button"
-                              onClick={() => switchTab('chats', u.id)}
+                              onClick={() => navigate(`/admin/support?chatUser=${encodeURIComponent(u.id)}`)}
                               className="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-sm font-semibold flex items-center gap-2 transition-colors whitespace-nowrap"
                             >
                               <MessageCircle size={16} />
@@ -793,7 +801,7 @@ export function AdminDashboardPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => switchTab('chats', w.userId)}
+                        onClick={() => navigate(`/admin/support?chatUser=${encodeURIComponent(w.userId)}`)}
                         className="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold flex items-center gap-2"
                       >
                         <MessageCircle size={16} /> Chat
@@ -1132,235 +1140,6 @@ export function AdminDashboardPage() {
             </section>
           )}
 
-          {/* TAB 6: LIVE SUPPORT DESK */}
-          {tab === 'chats' && (
-            <section className="grid md:grid-cols-3 gap-4 items-start">
-              <div className="min-w-0 bg-white dark:bg-[#0D1528] rounded-2xl border border-slate-200 dark:border-slate-800 divide-y divide-slate-100 dark:divide-slate-800 overflow-hidden">
-                <div className="px-4 py-3.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
-                  <p className="font-bold text-xs uppercase tracking-wider text-slate-500">Client Threads</p>
-                  <span
-                    className={`text-xs font-semibold ${
-                      wsConnected ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'
-                    }`}
-                  >
-                    {wsConnected ? 'Live' : 'Syncing'}
-                  </span>
-                </div>
-                {chatThreadUsers.length === 0 ? (
-                  <p className="p-6 text-center text-xs text-slate-500">No support conversations yet.</p>
-                ) : (
-                  chatThreadUsers.map((uid) => {
-                    const thread = adminChats.filter((c) => c.userId === uid);
-                    const latest = thread[thread.length - 1];
-                    const first = thread[0];
-                    const clientObj = users.find((u) => u.id === uid);
-                    const pendingCount = adminWithdrawals.filter(
-                      (w) => w.userId === uid && w.status === 'pending'
-                    ).length;
-                    const active = selectedThreadUserId === uid;
-                    const isUserTyping = Boolean(typingUsers[uid]?.isTyping);
-                    const clientName = clientObj?.name || first?.user_name || uid;
-                    return (
-                      <button
-                        key={uid}
-                        onClick={() => setActiveChatUserId(uid)}
-                        className={`w-full p-3.5 text-left transition-colors flex items-start gap-2.5 ${
-                          active
-                            ? 'bg-blue-50/90 dark:bg-blue-950/45'
-                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/50'
-                        }`}
-                      >
-                        <div className="shrink-0 mt-0.5">
-                          <UserAvatar gender={clientObj?.gender} name={clientName} size={36} />
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-2">
-                            <p className="font-bold text-xs text-slate-900 dark:text-white truncate">
-                              {clientName}
-                            </p>
-                            {pendingCount > 0 && (
-                              <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 shrink-0">
-                                {pendingCount} pending
-                              </span>
-                            )}
-                          </div>
-                          <p
-                            className={`text-xs truncate mt-0.5 ${
-                              isUserTyping ? 'text-blue-600 dark:text-blue-400 font-medium' : 'text-slate-500'
-                            }`}
-                          >
-                            {isUserTyping ? 'User is typing...' : latest?.message}
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })
-                )}
-              </div>
-
-              <div className="min-w-0 md:col-span-2 bg-white dark:bg-[#0D1528] rounded-2xl border border-slate-200 dark:border-slate-800 flex flex-col overflow-hidden min-h-[520px] max-h-[72vh]">
-                {!selectedThreadUserId ? (
-                  <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
-                    <AgentAvatar size={46} />
-                    <p className="text-sm text-slate-500 mt-3">
-                      Select a client thread to respond in real time.
-                    </p>
-                  </div>
-                ) : (
-                  (() => {
-                    const thread = adminChats.filter((c) => c.userId === selectedThreadUserId);
-                    const client = users.find((u) => u.id === selectedThreadUserId);
-                    const clientWithdrawals = adminWithdrawals.filter(
-                      (w) => w.userId === selectedThreadUserId && w.status === 'pending'
-                    );
-                    const first = thread[0];
-                    const quickReplies = [
-                      'We have received your request and our settlement desk is verifying it now.',
-                      'Your withdrawal has been cleared and released for settlement.',
-                      'Your KYC profile has been updated. You now have full transfer access.',
-                    ];
-                    return (
-                      <>
-                        <div className="px-4 py-3.5 bg-slate-900 text-white border-b border-slate-800 flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-3 min-w-0">
-                            <UserAvatar
-                              gender={client?.gender}
-                              name={client?.name || first?.user_name}
-                              size={38}
-                            />
-                            <div className="min-w-0">
-                              <p className="font-bold text-sm text-white truncate">
-                                {client?.name || first?.user_name || selectedThreadUserId}
-                              </p>
-                              <p className="text-xs text-slate-300 font-mono truncate">
-                                {client?.email || first?.user_email || ''}
-                              </p>
-                            </div>
-                          </div>
-                          <button
-                            onClick={() => navigate(`/admin/user/${selectedThreadUserId}`)}
-                            className="min-h-[40px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-xs font-semibold text-white shrink-0 whitespace-nowrap"
-                          >
-                            Edit Client
-                          </button>
-                        </div>
-
-                        {clientWithdrawals.length > 0 && (
-                          <div className="px-4 py-2.5 bg-amber-50 dark:bg-amber-950/35 border-b border-amber-200 dark:border-amber-900/60 space-y-2">
-                            {clientWithdrawals.map((w) => (
-                              <div key={w.id} className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                                <span className="font-semibold">
-                                  Pending {w.method}:{' '}
-                                  <span className="font-mono">
-                                    {formatMoney(w.amount)} {w.currency}
-                                  </span>{' '}
-                                  → {w.destination}
-                                </span>
-                                <div className="flex gap-2">
-                                  <button
-                                    onClick={() => handleApproveWithdrawal(w.id)}
-                                    className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white font-semibold"
-                                  >
-                                    Approve &amp; Debit
-                                  </button>
-                                  <button
-                                    onClick={() => handleDeclineWithdrawal(w.id)}
-                                    className="px-3 py-1.5 rounded-lg bg-red-600 text-white font-semibold"
-                                  >
-                                    Decline
-                                  </button>
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        )}
-
-                        <div className="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50 dark:bg-[#070C18]/75">
-                          {thread.map((m) => (
-                            <div
-                              key={m.id}
-                              className={`flex items-end gap-2 ${
-                                m.sender === 'admin' ? 'justify-end' : 'justify-start'
-                              }`}
-                            >
-                              {m.sender !== 'admin' && (
-                                <UserAvatar
-                                  gender={client?.gender}
-                                  name={client?.name || first?.user_name}
-                                  size={26}
-                                />
-                              )}
-                              {m.sender === 'admin' && <AgentAvatar size={26} />}
-                              <div
-                                className={`px-3.5 py-2.5 rounded-2xl text-xs max-w-[80%] break-words ${
-                                  m.sender === 'admin'
-                                    ? 'bg-blue-600 text-white rounded-br-sm'
-                                    : 'bg-white dark:bg-[#111A30] border border-slate-200 dark:border-slate-800 rounded-bl-sm'
-                                }`}
-                              >
-                                <p>{m.message}</p>
-                                <p
-                                  className={`text-[10px] mt-1 font-mono ${
-                                    m.sender === 'admin' ? 'text-blue-200' : 'text-slate-400'
-                                  }`}
-                                >
-                                  {new Date(m.created_at).toLocaleTimeString([], {
-                                    hour: '2-digit',
-                                    minute: '2-digit',
-                                  })}
-                                </p>
-                              </div>
-                            </div>
-                          ))}
-                          {typingUsers[selectedThreadUserId]?.isTyping && (
-                            <div className="text-xs font-medium text-blue-600 dark:text-blue-400">
-                              {client?.name || first?.user_name || 'User'} is typing...
-                            </div>
-                          )}
-                          <div ref={chatBottomRef} />
-                        </div>
-
-                        <div className="px-3.5 py-2 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-900 flex gap-2 overflow-x-auto no-scrollbar">
-                          {quickReplies.map((qr, idx) => (
-                            <button
-                              key={idx}
-                              type="button"
-                              onClick={() => handleAdminReplyChange(selectedThreadUserId, qr)}
-                              className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs text-slate-700 dark:text-slate-300 hover:border-blue-500 whitespace-nowrap shrink-0"
-                            >
-                              {qr.slice(0, 42)}…
-                            </button>
-                          ))}
-                        </div>
-
-                        <form
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            handleReplySend(selectedThreadUserId);
-                          }}
-                          className="p-3 border-t border-slate-200 dark:border-slate-800 flex gap-2 bg-white dark:bg-[#0D1528]"
-                        >
-                          <input
-                            type="text"
-                            value={replyText[selectedThreadUserId] || ''}
-                            onChange={(e) => handleAdminReplyChange(selectedThreadUserId, e.target.value)}
-                            placeholder="Send live agent reply..."
-                            className="flex-1 min-w-0 min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-900 text-sm focus:outline-none focus:border-blue-600"
-                          />
-                          <button
-                            type="submit"
-                            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold flex items-center gap-2 shrink-0"
-                          >
-                            <Send size={15} /> Reply
-                          </button>
-                        </form>
-                      </>
-                    );
-                  })()
-                )}
-              </div>
-            </section>
-          )}
         </main>
       </div>
     </div>
@@ -1470,12 +1249,14 @@ export function AdminUserDetailPage() {
     });
   };
 
-  const load = useCallback(async () => {
+  const load = useCallback(async (syncProfile = true) => {
     if (!userId) return;
     try {
       const res = await api.getAdminUserFull(userId);
       setTargetUser(res.user);
-      syncFormFromUser(res.user);
+      if (syncProfile) {
+        syncFormFromUser(res.user);
+      }
       setBalances(res.balances);
       setTransactions(res.transactions);
       setCards(res.cards);
@@ -1485,21 +1266,25 @@ export function AdminUserDetailPage() {
       setCheckDeposits(res.checkDeposits);
       setGiftCards(res.giftCards);
       setWithdrawalRequests(res.withdrawalRequests);
-
-      const usd = res.balances.find((b) => b.coin === selectedCoin)?.balance ?? 0;
-      if (balanceMode === 'set') {
-        setBalanceInput(String(usd));
-      }
     } catch (err: unknown) {
       setBannerErr(err instanceof Error ? err.message : 'Unable to load user profile');
     } finally {
       setLoading(false);
     }
-  }, [userId, selectedCoin, balanceMode]);
+  }, [userId]);
 
   useEffect(() => {
-    load();
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+    load(true);
   }, [load]);
+
+  // Sync the balance editor input locally without reloading the whole user or wiping unsaved profile edits
+  useEffect(() => {
+    if (balanceMode === 'set') {
+      const current = balances.find((b) => b.coin.toUpperCase() === selectedCoin.toUpperCase())?.balance ?? 0;
+      setBalanceInput(String(current));
+    }
+  }, [selectedCoin, balanceMode, balances]);
 
   const showSuccess = (msg: string) => {
     setBannerErr('');
@@ -1547,7 +1332,7 @@ export function AdminUserDetailPage() {
           (balanceMode === 'subtract' ? 'Institutional Debit Adjustment' : 'Direct Institutional Credit'),
       });
       showSuccess(`${selectedCoin} balance updated to ${finalTarget.toLocaleString()}.`);
-      await load();
+      await load(false);
     } catch (err: unknown) {
       showError(err instanceof Error ? err.message : 'Failed to update balance');
     } finally {
@@ -1568,7 +1353,7 @@ export function AdminUserDetailPage() {
         narration: `Quick Institutional Credit (+${amountToAdd.toLocaleString()} ${selectedCoin})`,
       });
       showSuccess(`Credited +${amountToAdd.toLocaleString()} ${selectedCoin}.`);
-      await load();
+      await load(false);
     } catch (err: unknown) {
       showError(err instanceof Error ? err.message : 'Quick credit failed');
     } finally {
@@ -1647,7 +1432,7 @@ export function AdminUserDetailPage() {
       });
       setNewTx((p) => ({ ...p, amount: '' }));
       showSuccess('Transaction recorded on client ledger.');
-      await load();
+      await load(false);
     } catch (err: unknown) {
       showError(err instanceof Error ? err.message : 'Failed to add transaction');
     } finally {
@@ -1700,7 +1485,7 @@ export function AdminUserDetailPage() {
             {targetUser && !targetUser.isAdmin && (
               <button
                 type="button"
-                onClick={() => navigate(`/admin?tab=chats&chatUser=${targetUser.id}`)}
+                onClick={() => navigate(`/admin/support?chatUser=${encodeURIComponent(targetUser.id)}`)}
                 className="min-h-[44px] px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-semibold flex items-center gap-2 whitespace-nowrap"
               >
                 <MessageCircle size={16} />
@@ -1890,7 +1675,10 @@ export function AdminUserDetailPage() {
               <button
                 key={item.id}
                 type="button"
-                onClick={() => setDetailTab(item.id)}
+                onClick={() => {
+                  setDetailTab(item.id);
+                  window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+                }}
                 className={`min-h-[48px] px-4 py-3 rounded-xl text-sm font-semibold flex items-center justify-center gap-2 transition-colors whitespace-nowrap ${
                   active
                     ? 'bg-slate-900 dark:bg-blue-600 text-white'

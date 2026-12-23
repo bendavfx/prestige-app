@@ -114,8 +114,8 @@ export function SendChoiceModal() {
       >
         <div className="flex justify-between items-center mb-5">
           <div>
-            <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Send & Transfer</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Select a payment or transfer method</p>
+            <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">Withdraw &amp; Transfer</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Select a withdrawal or transfer method</p>
           </div>
           <button
             onClick={() => setShowSendChoice(false)}
@@ -162,7 +162,7 @@ export function SendChoiceModal() {
                 <RealisticActionIcon name="bank" size={30} />
               </div>
               <div>
-                <h4 className="font-semibold text-slate-900 dark:text-white text-sm">External Bank & Wire</h4>
+                <h4 className="font-semibold text-slate-900 dark:text-white text-sm">Withdraw Funds</h4>
                 <p className="text-xs text-slate-500 dark:text-slate-400">Bank Transfer, Cash App, PayPal</p>
               </div>
             </div>
@@ -178,8 +178,8 @@ export function SendChoiceModal() {
                 <RealisticActionIcon name="crypto_wallet" size={30} />
               </div>
               <div>
-                <h4 className="font-semibold text-slate-900 dark:text-white text-sm">Send Crypto</h4>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Transfer coins to external wallet address</p>
+                <h4 className="font-semibold text-slate-900 dark:text-white text-sm">Withdraw Crypto</h4>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Withdraw digital assets to an external wallet</p>
               </div>
             </div>
             <ArrowRight size={16} className="text-slate-400" />

@@ -92,7 +92,7 @@ export function DepositCashPage() {
 
   const wireDetails = [
     { label: 'Beneficiary Name', value: user?.name || 'Account Holder' },
-    { label: 'SFBNY Account No', value: user?.account_number || '8842109451234567' },
+    { label: 'SFBNY Account No', value: user?.account_number || '—' },
     { label: 'ACH / Wire Routing', value: '021000021' },
     { label: 'SWIFT / BIC Code', value: 'SFBNUS33XXX' },
     { label: 'Correspondent Bank', value: 'Security Finance Bank of New York, 100 Wall St, NY' },
@@ -313,7 +313,7 @@ export function SendCashPage() {
         <button onClick={() => navigate(-1)} className="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 flex items-center justify-center">
           <ArrowLeft size={18} />
         </button>
-        <h1 className="font-bold text-lg">Send Cash</h1>
+        <h1 className="font-bold text-lg">Withdraw Funds</h1>
       </div>
 
       <div className="relative z-10 max-w-md mx-auto p-4 space-y-3 mt-2">

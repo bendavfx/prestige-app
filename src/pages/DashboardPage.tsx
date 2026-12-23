@@ -133,9 +133,16 @@ export default function DashboardPage() {
     let principal = 0;
     let returns = 0;
     investments.forEach((inv) => {
+      let meta: { principalReturned?: boolean } = {};
+      try {
+        meta = JSON.parse(inv.admin_note || '{}');
+      } catch {}
       const isFiat = FIAT_CURRENCIES.some((f) => f.symbol === inv.coin.toUpperCase());
       const unitUsd = isFiat ? FIAT_USD_VALUES[inv.coin.toUpperCase()] || 1 : coinRates[inv.coin.toUpperCase()] || 1;
-      principal += (inv.amount || 0) * unitUsd;
+      // Only count locked (unmatured) principal so returned funds are never double-counted
+      if (!meta.principalReturned) {
+        principal += (inv.amount || 0) * unitUsd;
+      }
       const earned = generateInvestmentReturns(inv).reduce((s, r) => s + r.amount, 0);
       returns += earned * unitUsd;
     });
@@ -455,7 +462,7 @@ export default function DashboardPage() {
               className="h-full min-h-[76px] rounded-2xl bg-[#0F172A] dark:bg-[#111936] hover:bg-[#172342] dark:hover:bg-[#19254D] border border-slate-800/70 dark:border-blue-900/40 text-white px-2 py-3 flex flex-col items-center justify-center gap-2 transition-colors shadow-sm"
             >
               <Send size={20} className="text-slate-100 shrink-0" />
-              <span className="text-xs font-medium whitespace-nowrap">Transfer</span>
+              <span className="text-xs font-medium whitespace-nowrap">Withdraw</span>
             </button>
             <button
               type="button"
@@ -612,7 +619,7 @@ export default function DashboardPage() {
                   className="flex-1 min-h-[42px] py-2.5 px-3 bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl font-medium text-xs flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
                   <ArrowUpFromLine size={15} />
-                  <span>Send Cash</span>
+                  <span>Withdraw Cash</span>
                 </button>
                 <button
                   onClick={() => navigate('/swap-cash')}
@@ -670,7 +677,7 @@ export default function DashboardPage() {
                   className="flex-1 min-h-[42px] py-2.5 px-3 bg-slate-100 dark:bg-slate-800/90 hover:bg-slate-200/80 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 rounded-xl font-medium text-xs flex items-center justify-center gap-1.5 whitespace-nowrap"
                 >
                   <ArrowUpFromLine size={15} />
-                  <span>Send Crypto</span>
+                  <span>Withdraw Crypto</span>
                 </button>
                 <button
                   onClick={() => navigate('/swap')}
@@ -756,14 +763,14 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 investments.map((inv) => {
-                  let meta: { planName?: string; rate?: string; period?: string; duration?: string } = {};
+                  let meta: { planName?: string; rate?: string; period?: string; duration?: string; principalReturned?: boolean } = {};
                   try {
                     meta = JSON.parse(inv.admin_note || '{}');
                   } catch {}
                   const earned = generateInvestmentReturns(inv).reduce((s, r) => s + r.amount, 0);
                   const days = parseDurationDays(meta.duration);
                   const elapsed = Math.floor((Date.now() - new Date(inv.created_at).getTime()) / 86400000);
-                  const active = elapsed < days && inv.status !== 'failed';
+                  const active = !meta.principalReturned && elapsed < days && inv.status !== 'failed';
                   return (
                     <button
                       key={inv.id}
@@ -778,7 +785,7 @@ export default function DashboardPage() {
                               active ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400'
                             }`}
                           >
-                            · {active ? 'Active' : 'Completed'}
+                            · {active ? 'Active' : meta.principalReturned ? 'Matured' : 'Completed'}
                           </span>
                         </div>
                         <p className="text-xs text-slate-400 mt-0.5">

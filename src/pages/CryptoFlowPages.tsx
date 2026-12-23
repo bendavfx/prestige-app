@@ -244,7 +244,7 @@ export function SendCryptoSelectPage() {
         >
           <ArrowLeft size={18} />
         </button>
-        <h1 className="font-bold text-lg">Send Cryptocurrency</h1>
+        <h1 className="font-bold text-lg">Withdraw Cryptocurrency</h1>
       </div>
 
       <div className="relative z-10 max-w-md mx-auto">
@@ -322,7 +322,7 @@ export function SendCryptoFormPage() {
         </button>
         <div className="flex items-center gap-2 min-w-0">
           <CoinIcon symbol={coin.symbol} size={26} />
-          <h1 className="font-bold text-lg truncate">Send {coin.symbol}</h1>
+          <h1 className="font-bold text-lg truncate">Withdraw {coin.symbol}</h1>
         </div>
       </div>
 

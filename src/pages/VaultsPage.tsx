@@ -358,6 +358,7 @@ export function VaultsPage() {
                   amount={actionAmount}
                   destination={`Primary ${actionVault.currency} Account`}
                   buttonLabel="Chat with Agent to Withdraw Vault"
+                  availableBalance={actionVault.current_balance}
                 />
               </div>
             ) : (

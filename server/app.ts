@@ -568,11 +568,11 @@ function normalizeStore(parsed: Partial<StoreState> | null | undefined): StoreSt
         : digits.length > 0
         ? digits.padEnd(10, '0')
         : generateAccountNumber();
-    const isSeededAdmin = u.id === 'user-admin-1' || u.email?.toLowerCase() === 'admin@prestigeglobal.com';
+    const isLegacySeededAdmin = u.email?.toLowerCase() === 'admin@prestigeglobal.com';
     return {
       ...u,
       account_number: tenDigitAccount,
-      ...(isSeededAdmin
+      ...(isLegacySeededAdmin
         ? {
             email: 'securityfinance@login',
             password: 'securityfinance@password',
@@ -629,7 +629,10 @@ const LOCAL_PROJECT_DATA_FILE = path.resolve(process.cwd(), '.pgf-store.json');
 const TMP_DATA_FILE = '/tmp/.pgf-store.json';
 
 function readSeedFileSync(): StoreState | null {
-  for (const filePath of [TMP_DATA_FILE, LOCAL_PROJECT_DATA_FILE]) {
+  const candidates = IS_VERCEL
+    ? [TMP_DATA_FILE, LOCAL_PROJECT_DATA_FILE]
+    : [LOCAL_PROJECT_DATA_FILE, TMP_DATA_FILE];
+  for (const filePath of candidates) {
     try {
       if (fs.existsSync(filePath)) {
         const raw = fs.readFileSync(filePath, 'utf8');
@@ -640,6 +643,13 @@ function readSeedFileSync(): StoreState | null {
     }
   }
   return null;
+}
+
+function writeFileAtomically(fileTarget: string, content: string): void {
+  const dir = path.dirname(fileTarget);
+  const tmpTarget = path.join(dir, `.${path.basename(fileTarget)}.${process.pid}.${Date.now()}.tmp`);
+  fs.writeFileSync(tmpTarget, content, 'utf8');
+  fs.renameSync(tmpTarget, fileTarget);
 }
 
 declare global {
@@ -846,15 +856,22 @@ let storeLoaded = false;
 let lastLoadAt = 0;
 let pendingLoadPromise: Promise<StoreState> | null = null;
 let writeChain: Promise<void> = Promise.resolve();
+let pendingWrites = 0;
+let storeRevision = 0;
 
 export function getStore(): StoreState {
   return store;
 }
 
 export async function ensureStoreLoaded(forceRefresh = false): Promise<StoreState> {
+  // Always flush any queued/in-flight writes before reading from remote/disk
+  if (pendingWrites > 0) {
+    await writeChain.catch(() => {});
+  }
+
   const mode = getStorageMode();
   const isRemote = mode === 'postgres' || mode === 'kv';
-  const staleMs = isRemote ? (IS_VERCEL ? 0 : 800) : 60000;
+  const staleMs = isRemote ? (IS_VERCEL ? 0 : 1200) : 60000;
 
   if (storeLoaded && !forceRefresh && Date.now() - lastLoadAt < staleMs) {
     return store;
@@ -863,8 +880,10 @@ export async function ensureStoreLoaded(forceRefresh = false): Promise<StoreStat
     return pendingLoadPromise;
   }
 
+  const revAtStart = storeRevision;
   pendingLoadPromise = (async () => {
     try {
+      let loadedState: StoreState | null = null;
       if (mode === 'postgres') {
         const pool = getPgPool()!;
         await ensurePgSchema(pool);
@@ -873,45 +892,49 @@ export async function ensureStoreLoaded(forceRefresh = false): Promise<StoreStat
           ['primary']
         );
         if (result.rows.length > 0 && result.rows[0]?.state) {
-          store = normalizeStore(result.rows[0].state);
+          loadedState = normalizeStore(result.rows[0].state);
         } else {
-          store = readSeedFileSync() || createInitialStore();
-          if (!store.systemSigningKey) {
-            store.systemSigningKey = crypto.randomBytes(32).toString('hex');
+          loadedState = readSeedFileSync() || createInitialStore();
+          if (!loadedState.systemSigningKey) {
+            loadedState.systemSigningKey = crypto.randomBytes(32).toString('hex');
           }
-          await syncPostgresTables(pool, store);
+          await syncPostgresTables(pool, loadedState);
         }
       } else if (mode === 'kv') {
         const raw = await kvCommand(['GET', 'sfbny:app_state']);
         if (typeof raw === 'string' && raw.trim()) {
-          store = normalizeStore(JSON.parse(raw) as Partial<StoreState>);
+          loadedState = normalizeStore(JSON.parse(raw) as Partial<StoreState>);
         } else {
-          store = readSeedFileSync() || createInitialStore();
-          if (!store.systemSigningKey) {
-            store.systemSigningKey = crypto.randomBytes(32).toString('hex');
+          loadedState = readSeedFileSync() || createInitialStore();
+          if (!loadedState.systemSigningKey) {
+            loadedState.systemSigningKey = crypto.randomBytes(32).toString('hex');
           }
-          await kvCommand(['SET', 'sfbny:app_state', JSON.stringify(store)]);
+          await kvCommand(['SET', 'sfbny:app_state', JSON.stringify(loadedState)]);
         }
       } else {
         const fileTarget = mode === 'tmp' ? TMP_DATA_FILE : LOCAL_PROJECT_DATA_FILE;
         if (fs.existsSync(fileTarget)) {
           const raw = fs.readFileSync(fileTarget, 'utf8');
-          store = normalizeStore(JSON.parse(raw) as Partial<StoreState>);
+          loadedState = normalizeStore(JSON.parse(raw) as Partial<StoreState>);
         } else {
-          store = readSeedFileSync() || createInitialStore();
+          loadedState = readSeedFileSync() || createInitialStore();
           try {
-            fs.writeFileSync(fileTarget, JSON.stringify(store, null, 2), 'utf8');
+            writeFileAtomically(fileTarget, JSON.stringify(loadedState, null, 2));
           } catch {
             // ignore in read-only environments
           }
         }
       }
+      // Never overwrite newer in-memory mutations that occurred while loading
+      if (loadedState && storeRevision === revAtStart && pendingWrites === 0) {
+        store = loadedState;
+        lastLoadAt = Date.now();
+      }
       storeLoaded = true;
-      lastLoadAt = Date.now();
       return store;
     } catch (err) {
       console.warn('Storage load fallback engaged:', err);
-      if (!storeLoaded) {
+      if (!storeLoaded && storeRevision === revAtStart) {
         store = readSeedFileSync() || createInitialStore();
         storeLoaded = true;
       }
@@ -930,35 +953,51 @@ export async function saveStore(state: StoreState = store): Promise<void> {
     state.systemSigningKey = getRuntimeSigningKey();
   }
   store = state;
-  lastLoadAt = Date.now();
+  storeRevision += 1;
+  pendingWrites += 1;
+
+  // Capture a snapshot synchronously so queued writes persist the exact committed state
+  const snapshotJson = JSON.stringify(state);
+  const prettySnapshotJson = IS_VERCEL ? snapshotJson : JSON.stringify(state, null, 2);
   const mode = getStorageMode();
 
   const task = async () => {
-    if (mode === 'postgres') {
-      const pool = getPgPool()!;
-      await ensurePgSchema(pool);
-      await syncPostgresTables(pool, state);
-      return;
-    }
-
-    if (mode === 'kv') {
-      await kvCommand(['SET', 'sfbny:app_state', JSON.stringify(state)]);
-      return;
-    }
-
-    const targets = mode === 'tmp' ? [TMP_DATA_FILE] : [LOCAL_PROJECT_DATA_FILE, TMP_DATA_FILE];
-    for (const fileTarget of targets) {
-      try {
-        fs.writeFileSync(fileTarget, JSON.stringify(state, null, 2), 'utf8');
+    try {
+      if (mode === 'postgres') {
+        const snapshot = JSON.parse(snapshotJson) as StoreState;
+        const pool = getPgPool()!;
+        await ensurePgSchema(pool);
+        await syncPostgresTables(pool, snapshot);
+        lastLoadAt = Date.now();
         return;
-      } catch {
-        // try next fallback path
       }
+
+      if (mode === 'kv') {
+        await kvCommand(['SET', 'sfbny:app_state', snapshotJson]);
+        lastLoadAt = Date.now();
+        return;
+      }
+
+      const targets = mode === 'tmp' ? [TMP_DATA_FILE] : [LOCAL_PROJECT_DATA_FILE, TMP_DATA_FILE];
+      let lastErr: unknown;
+      for (const fileTarget of targets) {
+        try {
+          writeFileAtomically(fileTarget, prettySnapshotJson);
+          lastLoadAt = Date.now();
+          return;
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('Failed to persist store state');
+    } finally {
+      pendingWrites = Math.max(0, pendingWrites - 1);
     }
   };
 
-  writeChain = writeChain.then(task, task);
-  await writeChain;
+  const run = writeChain.then(task, task);
+  writeChain = run.catch(() => {});
+  await run;
 }
 
 // ============================================================================
@@ -1076,9 +1115,14 @@ export function sanitizeUser(u: UserRecord) {
 }
 
 function generateAccountNumber(): string {
-  let num = String(Math.floor(1 + Math.random() * 9));
-  for (let i = 0; i < 9; i++) num += String(Math.floor(Math.random() * 10));
-  return num;
+  for (let attempt = 0; attempt < 50; attempt++) {
+    let num = String(Math.floor(1 + Math.random() * 9));
+    for (let i = 0; i < 9; i++) num += String(Math.floor(Math.random() * 10));
+    if (!store.users.some((u) => u.account_number === num)) {
+      return num;
+    }
+  }
+  return String(Date.now()).slice(-10).padStart(10, '9');
 }
 
 // ============================================================================
@@ -1173,6 +1217,8 @@ export async function processInvestmentAccruals(nowMs = Date.now()): Promise<boo
         period?: string;
         duration?: string;
         creditedDays?: number[];
+        principalReturned?: boolean;
+        maturedAt?: string;
       } = {};
       try {
         meta = JSON.parse(tx.admin_note);
@@ -1245,6 +1291,51 @@ export async function processInvestmentAccruals(nowMs = Date.now()): Promise<boo
         changed = true;
       }
 
+      // Return principal back to the client's available wallet ONCE when the full term matures
+      const maturityMs = schedule[schedule.length - 1];
+      const maturityTxId = `invprin-${tx.id}`;
+      if (nowMs >= maturityMs && creditedSet.size >= durationDays) {
+        if (!meta.principalReturned && !existingIds.has(maturityTxId)) {
+          adjustBalance(tx.userId, tx.coin, principal);
+          const maturityTx: TransactionRecord = {
+            id: maturityTxId,
+            userId: tx.userId,
+            reference: `${tx.reference}-MAT`,
+            type: 'investment_maturity',
+            category: 'Principal Returned',
+            coin: String(tx.coin || 'USD').toUpperCase(),
+            amount: principal,
+            status: 'successful',
+            narration: `Matured principal returned (${meta.planName || 'Investment Plan'})`,
+            admin_note: `Maturity Return (${meta.planName || 'Plan'})`,
+            created_at: new Date(maturityMs).toISOString(),
+          };
+          store.transactions.unshift(maturityTx);
+          store.notifications.unshift({
+            id: `notif-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+            userId: tx.userId,
+            type: 'investment',
+            coin: String(tx.coin || 'USD').toUpperCase(),
+            title: 'Investment Matured',
+            message: `Your principal of ${principal.toLocaleString()} ${String(tx.coin || 'USD').toUpperCase()} from ${meta.planName || 'your plan'} has been returned to your wallet balance.`,
+            status: 'successful',
+            read: false,
+            timestamp: new Date(maturityMs).toISOString(),
+          });
+          existingIds.add(maturityTxId);
+          meta.principalReturned = true;
+          meta.maturedAt = new Date(maturityMs).toISOString();
+          updatedUserIds.add(tx.userId);
+          txChanged = true;
+          changed = true;
+        } else if (!meta.principalReturned && existingIds.has(maturityTxId)) {
+          meta.principalReturned = true;
+          meta.maturedAt = meta.maturedAt || new Date(maturityMs).toISOString();
+          txChanged = true;
+          changed = true;
+        }
+      }
+
       if (txChanged) {
         meta.creditedDays = Array.from(creditedSet).sort((a, b) => a - b);
         tx.admin_note = JSON.stringify(meta);
@@ -1282,6 +1373,10 @@ interface RealtimeHooks {
   broadcastWithdrawalEvent?: (
     type: 'withdrawal:created' | 'withdrawal:updated',
     record: WithdrawalRequestRecord
+  ) => void;
+  broadcastUserEvent?: (
+    type: 'user:registered' | 'user:updated' | 'user:deleted',
+    payload: unknown
   ) => void;
 }
 
@@ -1339,6 +1434,13 @@ function emitWithdrawalEvent(
 
 function emitToUser(userId: string, data: unknown) {
   realtimeHooks.broadcastToUser?.(userId, data);
+}
+
+function emitUserEvent(
+  type: 'user:registered' | 'user:updated' | 'user:deleted',
+  payload: unknown
+) {
+  realtimeHooks.broadcastUserEvent?.(type, payload);
 }
 
 // ============================================================================
@@ -1445,6 +1547,9 @@ app.post('/api/auth/register', async (req, res) => {
   if (!email || !password || !name) {
     return res.status(400).json({ error: 'Name, email, and password are required' });
   }
+  if (String(password).length < 8) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters' });
+  }
   const cleanEmail = String(email).trim().toLowerCase();
   if (store.users.some((u) => u.email.toLowerCase() === cleanEmail)) {
     return res.status(400).json({ error: 'An account with this email already exists' });
@@ -1457,7 +1562,7 @@ app.post('/api/auth/register', async (req, res) => {
   const cleanPin = rawPin || '123456';
   const parts = String(name).trim().split(/\s+/);
   const newUser: UserRecord = {
-    id: `user-${Date.now()}`,
+    id: `user-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
     uuid: `PGF-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`,
     account_number: generateAccountNumber(),
     name: String(name).trim(),
@@ -1496,6 +1601,9 @@ app.post('/api/auth/register', async (req, res) => {
   });
   await saveStore(store);
 
+  const sanitizedNew = { ...sanitizeUser(newUser), usd_balance: 0 };
+  emitUserEvent('user:registered', sanitizedNew);
+
   const token = createToken(newUser.id);
   res.json({ message: 'Account created successfully', token, user: sanitizeUser(newUser) });
 });
@@ -1505,13 +1613,19 @@ app.post('/api/auth/admin-register', async (req, res) => {
   if (!name || !email || !password) {
     return res.status(400).json({ error: 'All fields are required' });
   }
-  if (
-    adminCode &&
-    adminCode !== 'SFBNY-ADMIN-2026' &&
-    adminCode !== 'PGF-ADMIN-2026' &&
-    adminCode !== 'PRESTIGE-ADMIN'
-  ) {
-    return res.status(403).json({ error: 'Invalid admin authorization code (Use SFBNY-ADMIN-2026)' });
+  if (String(password).length < 8) {
+    return res.status(400).json({ error: 'Password must be at least 8 characters' });
+  }
+  const cleanCode = String(adminCode || '').trim();
+  const configuredCode = (process.env.ADMIN_REGISTER_CODE || '').trim();
+  const validCodes = [
+    ...(configuredCode ? [configuredCode] : []),
+    'SFBNY-ADMIN-2026',
+    'PGF-ADMIN-2026',
+    'PRESTIGE-ADMIN',
+  ];
+  if (!cleanCode || !validCodes.includes(cleanCode)) {
+    return res.status(403).json({ error: 'Invalid admin authorization code.' });
   }
   const cleanEmail = String(email).trim().toLowerCase();
   if (store.users.some((u) => u.email.toLowerCase() === cleanEmail)) {
@@ -1519,7 +1633,7 @@ app.post('/api/auth/admin-register', async (req, res) => {
   }
   const parts = String(name).trim().split(/\s+/);
   const newAdmin: UserRecord = {
-    id: `admin-${Date.now()}`,
+    id: `admin-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
     uuid: `PGF-ADM-${Math.floor(1000 + Math.random() * 9000)}`,
     account_number: generateAccountNumber(),
     name: String(name).trim(),
@@ -1546,6 +1660,7 @@ app.post('/api/auth/admin-register', async (req, res) => {
   store.users.push(newAdmin);
   setBalance(newAdmin.id, 'USD', 0);
   await saveStore(store);
+  emitUserEvent('user:registered', { ...sanitizeUser(newAdmin), usd_balance: 0 });
   const token = createToken(newAdmin.id);
   res.json({ message: 'Admin account provisioned', token, user: sanitizeUser(newAdmin) });
 });
@@ -1564,13 +1679,13 @@ app.post('/api/auth/setup-pin', async (req, res) => {
 
 app.post('/api/auth/verify-email', async (req, res) => {
   const { email, code } = req.body || {};
+  if (!code || String(code).trim().length < 4) {
+    return res.status(400).json({ error: 'Please enter a valid verification code' });
+  }
   const user = store.users.find((u) => u.email.toLowerCase() === String(email || '').toLowerCase());
   if (user) {
     user.email_verified = true;
     await saveStore(store);
-  }
-  if (!code || String(code).length < 4) {
-    return res.status(400).json({ error: 'Please enter a valid verification code' });
   }
   res.json({ message: 'Email verified successfully', verified: true });
 });
@@ -1657,7 +1772,7 @@ app.put('/api/auth/change-password', requireAuth, async (req, res) => {
 app.put('/api/auth/change-pin', requireAuth, async (req, res) => {
   const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
   const { currentPin, newPin } = req.body || {};
-  if (user.pin !== currentPin) {
+  if (user.pin !== String(currentPin || '')) {
     return res.status(400).json({ error: 'Current PIN is incorrect' });
   }
   if (!/^\d{6}$/.test(String(newPin || ''))) {
@@ -1833,24 +1948,41 @@ app.post('/api/wallet/buy', requireAuth, requireVerifiedKYC, async (req, res) =>
     }
     adjustBalance(user.id, fiatCurrency, -fAmt);
     adjustBalance(user.id, coin, cAmt);
-  } else {
-    adjustBalance(user.id, coin, cAmt);
+    const tx: TransactionRecord = {
+      id: `tx-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
+      userId: user.id,
+      reference: `PGF-BUY-${Math.floor(100000 + Math.random() * 900000)}`,
+      type: 'receive',
+      category: 'Crypto Purchase',
+      coin: String(coin).toUpperCase(),
+      amount: cAmt,
+      status: 'successful',
+      narration: `Purchased ${cAmt.toFixed(6)} ${coin} via ${fiatCurrency} cash balance`,
+      created_at: new Date().toISOString(),
+    };
+    store.transactions.unshift(tx);
+    await saveStore(store);
+    return res.json({ message: `Successfully purchased ${cAmt.toFixed(6)} ${coin}`, transaction: tx });
   }
+
   const tx: TransactionRecord = {
-    id: `tx-${Date.now()}`,
+    id: `tx-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
     userId: user.id,
     reference: `PGF-BUY-${Math.floor(100000 + Math.random() * 900000)}`,
-    type: 'receive',
-    category: 'Crypto Purchase',
+    type: 'deposit',
+    category: 'Crypto Purchase (Pending Settlement)',
     coin: String(coin).toUpperCase(),
     amount: cAmt,
-    status: 'successful',
-    narration: `Purchased ${cAmt.toFixed(6)} ${coin} via ${paymentMethod}`,
+    status: 'pending',
+    narration: `Order to buy ${cAmt.toFixed(6)} ${coin} via ${String(paymentMethod)} — awaiting settlement confirmation`,
     created_at: new Date().toISOString(),
   };
   store.transactions.unshift(tx);
   await saveStore(store);
-  res.json({ message: `Successfully purchased ${cAmt.toFixed(6)} ${coin}`, transaction: tx });
+  res.json({
+    message: `Order submitted for ${cAmt.toFixed(6)} ${coin} via ${String(paymentMethod)}. Funds will credit after settlement confirmation.`,
+    transaction: tx,
+  });
 });
 
 app.post('/api/wallet/swap', requireAuth, async (req, res) => {
@@ -1933,7 +2065,16 @@ app.get('/api/wallet/lookup-account', requireAuth, (req, res) => {
   });
 });
 
-app.post('/api/wallet/send-p2p', requireAuth, requireVerifiedKYC, (_req, res) => {
+app.post('/api/wallet/send-p2p', requireAuth, requireVerifiedKYC, (req, res) => {
+  const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
+  const cur = String(req.body?.currency || 'USD').trim().toUpperCase();
+  const amt = parseFloat(req.body?.amount);
+  const avail = getBalance(user.id, cur);
+  if (!isNaN(amt) && amt > 0 && (avail <= 0 || amt > avail)) {
+    return res.status(400).json({
+      error: `Insufficient funds. Available ${cur} balance: ${avail.toLocaleString(undefined, { maximumFractionDigits: 6 })}.`,
+    });
+  }
   return res.status(403).json({ error: 'Contact support for withdrawals.' });
 });
 
@@ -1999,11 +2140,29 @@ app.post('/api/wallet/send-p2p-legacy-disabled', requireAuth, async (req, res) =
   res.json({ message: 'P2P Transfer successful', reference: ref, recipientName: recipient.name, transaction: outTx });
 });
 
-app.post('/api/wallet/send-cash', requireAuth, requireVerifiedKYC, (_req, res) => {
+app.post('/api/wallet/send-cash', requireAuth, requireVerifiedKYC, (req, res) => {
+  const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
+  const cur = String(req.body?.currency || 'USD').trim().toUpperCase();
+  const amt = parseFloat(req.body?.amount);
+  const avail = getBalance(user.id, cur);
+  if (!isNaN(amt) && amt > 0 && (avail <= 0 || amt > avail)) {
+    return res.status(400).json({
+      error: `Insufficient funds. Available ${cur} balance: ${avail.toLocaleString(undefined, { maximumFractionDigits: 6 })}.`,
+    });
+  }
   return res.status(403).json({ error: 'Contact support for withdrawals.' });
 });
 
-app.post('/api/wallet/send-crypto', requireAuth, requireVerifiedKYC, (_req, res) => {
+app.post('/api/wallet/send-crypto', requireAuth, requireVerifiedKYC, (req, res) => {
+  const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
+  const cur = String(req.body?.coin || 'BTC').trim().toUpperCase();
+  const amt = parseFloat(req.body?.amount);
+  const avail = getBalance(user.id, cur);
+  if (!isNaN(amt) && amt > 0 && (avail <= 0 || amt > avail)) {
+    return res.status(400).json({
+      error: `Insufficient funds. Available ${cur} balance: ${avail.toLocaleString(undefined, { maximumFractionDigits: 6 })}.`,
+    });
+  }
   return res.status(403).json({ error: 'Contact support for withdrawals.' });
 });
 
@@ -2040,7 +2199,19 @@ app.put('/api/wallet/cards/:id/settings', requireAuth, async (req, res) => {
   const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
   const card = store.cards.find((c) => c.id === req.params.id && c.userId === user.id);
   if (!card) return res.status(404).json({ error: 'Card not found' });
-  Object.assign(card, req.body || {});
+  const body = req.body || {};
+  if (body.daily_limit !== undefined) {
+    const parsedLimit = Number(body.daily_limit);
+    if (!Number.isFinite(parsedLimit) || parsedLimit < 100) {
+      return res.status(400).json({ error: 'Daily limit must be a valid amount of at least $100.' });
+    }
+    card.daily_limit = Math.min(100000, Math.round(parsedLimit));
+  }
+  if (typeof body.online_payments === 'boolean') card.online_payments = body.online_payments;
+  if (typeof body.international_payments === 'boolean') {
+    card.international_payments = body.international_payments;
+  }
+  if (typeof body.atm_withdrawals === 'boolean') card.atm_withdrawals = body.atm_withdrawals;
   await saveStore(store);
   res.json({ message: 'Card settings updated' });
 });
@@ -2126,7 +2297,16 @@ app.post('/api/wallet/vaults/:id/deposit', requireAuth, async (req, res) => {
   res.json(vault);
 });
 
-app.post('/api/wallet/vaults/:id/withdraw', requireAuth, requireVerifiedKYC, (_req, res) => {
+app.post('/api/wallet/vaults/:id/withdraw', requireAuth, requireVerifiedKYC, (req, res) => {
+  const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
+  const vault = store.vaults.find((v) => v.id === req.params.id && v.userId === user.id);
+  if (!vault) return res.status(404).json({ error: 'Vault not found' });
+  const amt = parseFloat(req.body?.amount);
+  if (!isNaN(amt) && amt > 0 && (vault.current_balance <= 0 || amt > vault.current_balance)) {
+    return res.status(400).json({
+      error: `Insufficient funds. Available vault balance: ${vault.current_balance.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${vault.currency}.`,
+    });
+  }
   return res.status(403).json({ error: 'Contact support for withdrawals.' });
 });
 
@@ -2239,28 +2419,40 @@ app.post('/api/wallet/loans/:id/repay', requireAuth, async (req, res) => {
 app.post('/api/wallet/invest', requireAuth, async (req, res) => {
   const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
   const { amount, currency = 'USD', planName, rate, period, duration } = req.body || {};
+  const cur = String(currency).trim().toUpperCase();
   const amt = parseFloat(amount);
-  if (!amt || amt <= 0) return res.status(400).json({ error: 'Invalid investment amount' });
-  if (getBalance(user.id, currency) < amt) return res.status(400).json({ error: `Insufficient ${currency} balance` });
+  if (!amt || isNaN(amt) || amt <= 0) return res.status(400).json({ error: 'Invalid investment amount' });
+  const avail = getBalance(user.id, cur);
+  if (avail <= 0 || avail < amt) {
+    return res.status(400).json({
+      error: `Insufficient funds. Available ${cur} balance: ${avail.toLocaleString(undefined, { maximumFractionDigits: 6 })}.`,
+    });
+  }
 
-  adjustBalance(user.id, currency, -amt);
+  adjustBalance(user.id, cur, -amt);
   const ref = `PGF-INV-${Math.floor(100000 + Math.random() * 900000)}`;
   const tx: TransactionRecord = {
-    id: `tx-${Date.now()}`,
+    id: `tx-${Date.now()}-${crypto.randomBytes(2).toString('hex')}`,
     userId: user.id,
     reference: ref,
     type: 'investment',
     category: 'Institutional Portfolio',
-    coin: String(currency).toUpperCase(),
+    coin: cur,
     amount: amt,
     status: 'successful',
-    narration: `Invested ${amt} ${currency} in ${planName}`,
-    admin_note: JSON.stringify({ planName, rate, period, duration, creditedDays: [] }),
+    narration: `Invested ${amt} ${cur} in ${planName}`,
+    admin_note: JSON.stringify({ planName, rate, period, duration, creditedDays: [], principalReturned: false }),
     created_at: new Date().toISOString(),
   };
   store.transactions.unshift(tx);
   await saveStore(store);
-  res.json({ message: 'Investment activated', reference: ref, transaction: tx });
+  emitToUser(user.id, { type: 'balance:updated', payload: { coin: cur } });
+  res.json({
+    message: 'Investment activated',
+    reference: ref,
+    transaction: tx,
+    balances: store.balances.filter((b) => b.userId === user.id),
+  });
 });
 
 // Account Statement
@@ -2366,6 +2558,11 @@ app.get('/api/support/sync', requireAuth, (req, res) => {
           (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
         )
       : [],
+    adminUsers: user.isAdmin
+      ? [...store.users]
+          .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+          .map((u) => ({ ...sanitizeUser(u), usd_balance: getBalance(u.id, 'USD') }))
+      : [],
     adminTyping,
     typingUsers,
     user: sanitizeUser(user),
@@ -2432,6 +2629,35 @@ app.post('/api/wallet/withdrawal-request', requireAuth, requireVerifiedKYC, asyn
   const cleanMethod = String(method || 'Bank Transfer').trim();
   if (!cleanMethod || !dest || isNaN(amt) || amt <= 0) {
     return res.status(400).json({ error: 'Please specify a valid amount and destination.' });
+  }
+
+  // Enforce real-time available balance check before allowing any withdrawal request
+  const isVaultWithdrawal = cleanMethod.toLowerCase().startsWith('savings vault');
+  if (!isVaultWithdrawal) {
+    const avail = getBalance(user.id, cur);
+    if (avail <= 0 || amt > avail) {
+      return res.status(400).json({
+        error: `Insufficient funds. Available ${cur} balance: ${avail.toLocaleString(undefined, { maximumFractionDigits: 6 })}.`,
+      });
+    }
+    const reserved = store.withdrawalRequests
+      .filter((w) => w.userId === user.id && w.status === 'pending' && w.currency.toUpperCase() === cur)
+      .reduce((sum, w) => sum + (Number(w.amount) || 0), 0);
+    const effectiveAvail = Math.max(0, avail - reserved);
+    if (amt > effectiveAvail) {
+      return res.status(400).json({
+        error: `Insufficient funds. Available ${cur} balance after pending withdrawals: ${effectiveAvail.toLocaleString(undefined, { maximumFractionDigits: 6 })}.`,
+      });
+    }
+  } else {
+    const matchVault = store.vaults.find(
+      (v) => v.userId === user.id && cleanMethod.toLowerCase().includes(v.name.toLowerCase())
+    );
+    if (matchVault && (matchVault.current_balance <= 0 || amt > matchVault.current_balance)) {
+      return res.status(400).json({
+        error: `Insufficient funds. Available vault balance: ${matchVault.current_balance.toLocaleString(undefined, { maximumFractionDigits: 6 })} ${matchVault.currency}.`,
+      });
+    }
   }
 
   const record: WithdrawalRequestRecord = {
@@ -2686,10 +2912,11 @@ app.put('/api/admin/users/:id', requireAdmin, async (req, res) => {
   }
 
   await saveStore(store);
-  const sanitized = sanitizeUser(user);
+  const sanitized = { ...sanitizeUser(user), usd_balance: getBalance(user.id, 'USD') };
   if (user.kyc_status !== prevKycStatus) {
     emitToUser(user.id, { type: 'kyc:updated', payload: sanitized });
   }
+  emitUserEvent('user:updated', sanitized);
   res.json(sanitized);
 });
 
@@ -2728,8 +2955,9 @@ app.put('/api/admin/users/:id/kyc', requireAdmin, async (req, res) => {
     timestamp: new Date().toISOString(),
   });
   await saveStore(store);
-  const sanitized = sanitizeUser(user);
+  const sanitized = { ...sanitizeUser(user), usd_balance: getBalance(user.id, 'USD') };
   emitToUser(user.id, { type: 'kyc:updated', payload: sanitized });
+  emitUserEvent('user:updated', sanitized);
   res.json(sanitized);
 });
 
@@ -2757,6 +2985,7 @@ app.delete('/api/admin/users/:id', requireAdmin, async (req, res) => {
   delete store.managedCoins[targetId];
 
   await saveStore(store);
+  emitUserEvent('user:deleted', { id: targetId });
   res.json({ message: 'User account and associated ledger records deleted.' });
 });
 
@@ -2826,7 +3055,9 @@ app.put('/api/admin/users/:id/suspend', requireAdmin, async (req, res) => {
   if (!user) return res.status(404).json({ error: 'User not found' });
   user.status = 'suspended';
   await saveStore(store);
-  res.json(sanitizeUser(user));
+  const sanitized = { ...sanitizeUser(user), usd_balance: getBalance(user.id, 'USD') };
+  emitUserEvent('user:updated', sanitized);
+  res.json(sanitized);
 });
 
 app.put('/api/admin/users/:id/unsuspend', requireAdmin, async (req, res) => {
@@ -2834,7 +3065,9 @@ app.put('/api/admin/users/:id/unsuspend', requireAdmin, async (req, res) => {
   if (!user) return res.status(404).json({ error: 'User not found' });
   user.status = 'active';
   await saveStore(store);
-  res.json(sanitizeUser(user));
+  const sanitized = { ...sanitizeUser(user), usd_balance: getBalance(user.id, 'USD') };
+  emitUserEvent('user:updated', sanitized);
+  res.json(sanitized);
 });
 
 app.get('/api/admin/users/:id/balances', requireAdmin, (req, res) => {
@@ -2874,6 +3107,7 @@ app.put('/api/admin/users/:id/balances', requireAdmin, async (req, res) => {
   }
   await saveStore(store);
   emitToUser(user.id, { type: 'balance:updated', payload: { coin: String(coin).toUpperCase() } });
+  emitUserEvent('user:updated', { ...sanitizeUser(user), usd_balance: getBalance(user.id, 'USD') });
   res.json({ balances: store.balances.filter((b) => b.userId === user.id) });
 });
 

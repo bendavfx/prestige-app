@@ -1128,7 +1128,7 @@ export function RegisterPage() {
                 {submitting ? (
                   <>
                     <span className="w-4 h-4 border-2 border-white/40 border-t-white rounded-full animate-spin" />
-                    <span>Provisioning Account…</span>
+                    <span>Creating Account…</span>
                   </>
                 ) : (
                   <>
@@ -1275,7 +1275,7 @@ export function AdminRegisterPage() {
             disabled={loading}
             className="w-full py-3.5 bg-slate-900 dark:bg-blue-600 hover:bg-slate-800 dark:hover:bg-blue-700 text-white rounded-xl font-semibold text-sm transition-colors"
           >
-            {loading ? 'Provisioning…' : 'Create Admin Account'}
+            {loading ? 'Creating Account…' : 'Create Admin Account'}
           </button>
         </form>
 
