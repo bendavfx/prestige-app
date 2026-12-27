@@ -2,6 +2,7 @@ import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { fileURLToPath } from 'url';
 import pg from 'pg';
 
 const { Pool } = pg;
@@ -611,28 +612,49 @@ function normalizeStore(parsed: Partial<StoreState> | null | undefined): StoreSt
 //  3) Local JSON file (.pgf-store.json or /tmp/.pgf-store.json fallback on serverless)
 // ============================================================================
 
-const PG_URL =
-  process.env.DATABASE_URL ||
-  process.env.POSTGRES_URL ||
-  process.env.POSTGRES_PRISMA_URL ||
-  process.env.POSTGRES_URL_NON_POOLING ||
-  process.env.NEON_DATABASE_URL ||
-  process.env.POSTGRES_URL_NO_SSL ||
-  process.env.STORAGE_URL ||
-  '';
+function getPgUrl(): string {
+  return (
+    process.env.DATABASE_URL ||
+    process.env.POSTGRES_URL ||
+    process.env.POSTGRES_PRISMA_URL ||
+    process.env.POSTGRES_URL_NON_POOLING ||
+    process.env.NEON_DATABASE_URL ||
+    process.env.DATABASE_URL_UNPOOLED ||
+    process.env.DIRECT_URL ||
+    process.env.POSTGRES_URL_POOLING ||
+    process.env.POSTGRES_URL_NO_SSL ||
+    process.env.SUPABASE_DB_URL ||
+    process.env.SUPABASE_DATABASE_URL ||
+    process.env.STORAGE_URL ||
+    process.env.PG_URL ||
+    ''
+  ).trim();
+}
 
-const KV_URL = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '';
-const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
+function getKvCredentials(): { url: string; token: string } {
+  return {
+    url: (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').trim(),
+    token: (process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '').trim(),
+  };
+}
 
 const IS_VERCEL = process.env.VERCEL === '1' || Boolean(process.env.VERCEL_ENV);
+const SERVER_APP_DIR = path.dirname(fileURLToPath(import.meta.url));
 const LOCAL_PROJECT_DATA_FILE = path.resolve(process.cwd(), '.pgf-store.json');
+const MODULE_RELATIVE_DATA_FILE = path.resolve(SERVER_APP_DIR, '../.pgf-store.json');
 const TMP_DATA_FILE = '/tmp/.pgf-store.json';
 
+function getSeedFileCandidates(): string[] {
+  const unique = new Set<string>(
+    IS_VERCEL
+      ? [TMP_DATA_FILE, LOCAL_PROJECT_DATA_FILE, MODULE_RELATIVE_DATA_FILE]
+      : [LOCAL_PROJECT_DATA_FILE, MODULE_RELATIVE_DATA_FILE, TMP_DATA_FILE]
+  );
+  return Array.from(unique);
+}
+
 function readSeedFileSync(): StoreState | null {
-  const candidates = IS_VERCEL
-    ? [TMP_DATA_FILE, LOCAL_PROJECT_DATA_FILE]
-    : [LOCAL_PROJECT_DATA_FILE, TMP_DATA_FILE];
-  for (const filePath of candidates) {
+  for (const filePath of getSeedFileCandidates()) {
     try {
       if (fs.existsSync(filePath)) {
         const raw = fs.readFileSync(filePath, 'utf8');
@@ -654,19 +676,54 @@ function writeFileAtomically(fileTarget: string, content: string): void {
 
 declare global {
   var __sfbnyPgPool: pg.Pool | undefined;
+  var __sfbnyPgPoolUrl: string | undefined;
   var __sfbnyPgInitPromise: Promise<void> | undefined;
 }
 
+function normalizePgPoolConfig(rawUrl: string): pg.PoolConfig {
+  const isLocalHost = /localhost|127\.0\.0\.1/.test(rawUrl);
+  let connectionString = rawUrl;
+  let ssl: pg.PoolConfig['ssl'] = isLocalHost ? false : { rejectUnauthorized: false };
+
+  try {
+    const parsed = new URL(rawUrl);
+    const sslMode = (parsed.searchParams.get('sslmode') || '').toLowerCase();
+    if (sslMode === 'disable') {
+      ssl = false;
+    } else if (sslMode === 'verify-full' || sslMode === 'verify-ca') {
+      ssl = { rejectUnauthorized: true };
+    } else if (sslMode) {
+      // Strip sslmode so pg-connection-string does not override rejectUnauthorized: false
+      // (pg treats sslmode=require as verify-full which breaks pooled serverless certs)
+      parsed.searchParams.delete('sslmode');
+      connectionString = parsed.toString();
+      ssl = isLocalHost ? false : { rejectUnauthorized: false };
+    }
+  } catch {
+    if (rawUrl.includes('sslmode=disable')) {
+      ssl = false;
+    }
+  }
+
+  return {
+    connectionString,
+    max: 5,
+    connectionTimeoutMillis: 10000,
+    idleTimeoutMillis: 30000,
+    ssl,
+  };
+}
+
 function getPgPool(): pg.Pool | null {
-  if (!PG_URL) return null;
-  if (!global.__sfbnyPgPool) {
-    const isLocalPg = /localhost|127\.0\.0\.1/.test(PG_URL) || PG_URL.includes('sslmode=disable');
-    global.__sfbnyPgPool = new Pool({
-      connectionString: PG_URL,
-      max: 5,
-      connectionTimeoutMillis: 10000,
-      ssl: isLocalPg ? false : { rejectUnauthorized: false },
-    });
+  const pgUrl = getPgUrl();
+  if (!pgUrl) return null;
+  if (!global.__sfbnyPgPool || global.__sfbnyPgPoolUrl !== pgUrl) {
+    if (global.__sfbnyPgPool) {
+      global.__sfbnyPgPool.end().catch(() => {});
+    }
+    global.__sfbnyPgInitPromise = undefined;
+    global.__sfbnyPgPoolUrl = pgUrl;
+    global.__sfbnyPgPool = new Pool(normalizePgPoolConfig(pgUrl));
     global.__sfbnyPgPool.on('error', (err) => {
       console.error('Postgres pool idle error:', err);
     });
@@ -829,10 +886,11 @@ async function syncPostgresTables(pool: pg.Pool, state: StoreState): Promise<voi
 }
 
 async function kvCommand(args: unknown[]): Promise<unknown> {
-  const res = await fetch(KV_URL, {
+  const { url, token } = getKvCredentials();
+  const res = await fetch(url, {
     method: 'POST',
     headers: {
-      Authorization: `Bearer ${KV_TOKEN}`,
+      Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify(args),
@@ -846,13 +904,15 @@ async function kvCommand(args: unknown[]): Promise<unknown> {
 }
 
 export function getStorageMode(): 'postgres' | 'kv' | 'file' | 'tmp' {
-  if (PG_URL) return 'postgres';
-  if (KV_URL && KV_TOKEN) return 'kv';
+  if (getPgUrl()) return 'postgres';
+  const kv = getKvCredentials();
+  if (kv.url && kv.token) return 'kv';
   return IS_VERCEL ? 'tmp' : 'file';
 }
 
 let store: StoreState = readSeedFileSync() || createInitialStore();
 let storeLoaded = false;
+let lastRemoteLoadOk = false;
 let lastLoadAt = 0;
 let lastFileSig = '';
 let pendingLoadPromise: Promise<StoreState> | null = null;
@@ -1110,13 +1170,22 @@ export async function ensureStoreLoaded(forceRefresh = false): Promise<StoreStat
           );
         }
       }
+      if (isRemote) {
+        lastRemoteLoadOk = true;
+      }
       storeLoaded = true;
       return store;
     } catch (err) {
       console.warn('Storage load fallback engaged:', err);
+      if (isRemote) {
+        lastRemoteLoadOk = false;
+      }
       if (!storeLoaded && storeRevision === revAtStart) {
         store = readSeedFileSync() || createInitialStore();
-        storeLoaded = true;
+        // Keep storeLoaded false for remote DB modes so subsequent requests retry connecting
+        if (!isRemote) {
+          storeLoaded = true;
+        }
       }
       lastLoadAt = Date.now();
       return store;
@@ -1682,9 +1751,13 @@ app.use('/api', async (_req, res, next) => {
 
 // Health endpoint
 app.get('/api/health', (_req, res) => {
+  const storage = getStorageMode();
+  const persistent = storage === 'postgres' || storage === 'kv';
   res.json({
     ok: true,
-    storage: getStorageMode(),
+    storage,
+    persistent,
+    dbConnected: persistent ? lastRemoteLoadOk : false,
     usersCount: store.users.length,
     timestamp: new Date().toISOString(),
   });

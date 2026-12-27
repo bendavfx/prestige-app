@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { app, ensureStoreLoaded } from '../server/app.ts';
+import { app } from '../server/app.ts';
 
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   try {
@@ -18,6 +18,5 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     // Keep original req.url if URL parsing fails
   }
 
-  await ensureStoreLoaded();
   return app(req as Parameters<typeof app>[0], res as Parameters<typeof app>[1]);
 }

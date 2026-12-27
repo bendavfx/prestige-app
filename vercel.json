@@ -1,5 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": ".pgf-store.json"
+    }
+  },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/index?__path=$1" },
     { "source": "/((?!api/|.*\\..*).*)", "destination": "/index.html" }
