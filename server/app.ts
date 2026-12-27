@@ -854,10 +854,163 @@ export function getStorageMode(): 'postgres' | 'kv' | 'file' | 'tmp' {
 let store: StoreState = readSeedFileSync() || createInitialStore();
 let storeLoaded = false;
 let lastLoadAt = 0;
+let lastFileSig = '';
 let pendingLoadPromise: Promise<StoreState> | null = null;
 let writeChain: Promise<void> = Promise.resolve();
 let pendingWrites = 0;
 let storeRevision = 0;
+
+function getFileSignature(fileTarget: string): string {
+  try {
+    if (!fs.existsSync(fileTarget)) return '';
+    const st = fs.statSync(fileTarget);
+    return `${st.mtimeMs}:${st.size}:${st.ino}`;
+  } catch {
+    return '';
+  }
+}
+
+interface PgUserRow {
+  id: string;
+  uuid: string | null;
+  account_number: string | null;
+  name: string | null;
+  email: string | null;
+  status: string | null;
+  kyc_status: string | null;
+  is_admin: boolean | null;
+  country: string | null;
+  phone: string | null;
+  created_at: Date | string | null;
+  updated_at: Date | string | null;
+}
+
+interface PgBalanceRow {
+  user_id: string;
+  coin: string;
+  balance: number;
+  updated_at: Date | string | null;
+}
+
+async function reconcilePostgresRowsIntoState(
+  pool: pg.Pool,
+  state: StoreState,
+  stateUpdatedAtMs: number
+): Promise<boolean> {
+  let merged = false;
+  const userRes = await pool.query<PgUserRow>(
+    `SELECT id, uuid, account_number, name, email, status, kyc_status, is_admin, country, phone, created_at, updated_at
+     FROM sfbny_users`
+  );
+  const mergedUserIds = new Set<string>();
+  const existingUsersById = new Map<string, UserRecord>(state.users.map((u) => [u.id, u]));
+
+  for (const row of userRes.rows) {
+    if (!row.id || !row.email) continue;
+    const rowUpdatedMs = row.updated_at ? new Date(row.updated_at).getTime() : 0;
+    const existing = existingUsersById.get(row.id);
+
+    if (!existing) {
+      const digits = String(row.account_number || '').replace(/\D/g, '');
+      const tenDigitAccount =
+        digits.length >= 10
+          ? digits.slice(0, 10)
+          : digits.length > 0
+          ? digits.padEnd(10, '0')
+          : generateAccountNumber();
+      const fullName = String(row.name || row.email.split('@')[0] || 'Client').trim();
+      const parts = fullName.split(/\s+/);
+      const createdAtIso = row.created_at
+        ? new Date(row.created_at).toISOString()
+        : new Date().toISOString();
+      const newUser: UserRecord = {
+        id: row.id,
+        uuid: row.uuid || `PGF-${Math.floor(1000 + Math.random() * 9000)}-${Math.floor(1000 + Math.random() * 9000)}`,
+        account_number: tenDigitAccount,
+        name: fullName,
+        firstname: parts[0] || 'Client',
+        lastname: parts.slice(1).join(' ') || '',
+        email: String(row.email).trim().toLowerCase(),
+        password: hashPassword(crypto.randomBytes(16).toString('hex')),
+        pin: '123456',
+        phone: row.phone || '',
+        birth_date: '',
+        gender: 'Prefer not to say',
+        street: '',
+        city: '',
+        state: '',
+        country: row.country || 'United States of America',
+        zipcode: '',
+        isAdmin: Boolean(row.is_admin),
+        status: row.status === 'suspended' ? 'suspended' : 'active',
+        email_verified: true,
+        two_factor_enabled: false,
+        kyc_status:
+          row.kyc_status === 'approved' || row.kyc_status === 'pending' || row.kyc_status === 'declined'
+            ? row.kyc_status
+            : 'unverified',
+        created_at: createdAtIso,
+      };
+      state.users.push(newUser);
+      existingUsersById.set(newUser.id, newUser);
+      mergedUserIds.add(newUser.id);
+      merged = true;
+    } else if (rowUpdatedMs > stateUpdatedAtMs + 50) {
+      if (row.name) {
+        existing.name = String(row.name).trim();
+        const parts = existing.name.split(/\s+/);
+        existing.firstname = parts[0] || existing.firstname;
+        existing.lastname = parts.slice(1).join(' ');
+      }
+      if (row.email) existing.email = String(row.email).trim().toLowerCase();
+      if (row.account_number) {
+        const digits = String(row.account_number).replace(/\D/g, '');
+        if (digits.length === 10) existing.account_number = digits;
+      }
+      if (row.uuid) existing.uuid = row.uuid;
+      if (row.status === 'active' || row.status === 'suspended') existing.status = row.status;
+      if (
+        row.kyc_status === 'unverified' ||
+        row.kyc_status === 'pending' ||
+        row.kyc_status === 'approved' ||
+        row.kyc_status === 'declined'
+      ) {
+        existing.kyc_status = row.kyc_status;
+      }
+      if (typeof row.is_admin === 'boolean') existing.isAdmin = row.is_admin;
+      if (row.country !== null && row.country !== undefined) existing.country = row.country;
+      if (row.phone !== null && row.phone !== undefined) existing.phone = row.phone;
+      mergedUserIds.add(existing.id);
+      merged = true;
+    }
+  }
+
+  const balRes = await pool.query<PgBalanceRow>(
+    `SELECT user_id, coin, balance, updated_at FROM sfbny_balances`
+  );
+  for (const row of balRes.rows) {
+    if (!row.user_id || !row.coin) continue;
+    const coinUpper = String(row.coin).toUpperCase();
+    const rowUpdatedMs = row.updated_at ? new Date(row.updated_at).getTime() : 0;
+    const existing = state.balances.find(
+      (b) => b.userId === row.user_id && b.coin.toUpperCase() === coinUpper
+    );
+    const nextBal = Math.max(0, Number(Number(row.balance || 0).toFixed(8)));
+    if (!existing) {
+      if (existingUsersById.has(row.user_id)) {
+        state.balances.push({ userId: row.user_id, coin: coinUpper, balance: nextBal });
+        merged = true;
+      }
+    } else if (mergedUserIds.has(row.user_id) || rowUpdatedMs > stateUpdatedAtMs + 50) {
+      if (Math.abs(existing.balance - nextBal) > 1e-9) {
+        existing.balance = nextBal;
+        merged = true;
+      }
+    }
+  }
+
+  return merged;
+}
 
 export function getStore(): StoreState {
   return store;
@@ -871,28 +1024,46 @@ export async function ensureStoreLoaded(forceRefresh = false): Promise<StoreStat
 
   const mode = getStorageMode();
   const isRemote = mode === 'postgres' || mode === 'kv';
-  const staleMs = isRemote ? (IS_VERCEL ? 0 : 1200) : 60000;
+  const staleMs = isRemote ? (IS_VERCEL ? 0 : 800) : 0;
 
-  if (storeLoaded && !forceRefresh && Date.now() - lastLoadAt < staleMs) {
+  if (!isRemote && storeLoaded && !forceRefresh) {
+    const fileTarget = mode === 'tmp' ? TMP_DATA_FILE : LOCAL_PROJECT_DATA_FILE;
+    const sig = getFileSignature(fileTarget);
+    if (sig && sig === lastFileSig) {
+      return store;
+    }
+  } else if (storeLoaded && !forceRefresh && Date.now() - lastLoadAt < staleMs) {
     return store;
   }
+
   if (pendingLoadPromise) {
     return pendingLoadPromise;
   }
 
   const revAtStart = storeRevision;
-  pendingLoadPromise = (async () => {
+  let settled = false;
+  let p: Promise<StoreState> | null = null;
+  p = (async () => {
     try {
       let loadedState: StoreState | null = null;
+      let mergedExternalDbRows = false;
       if (mode === 'postgres') {
         const pool = getPgPool()!;
         await ensurePgSchema(pool);
-        const result = await pool.query<{ state: StoreState }>(
-          'SELECT state FROM sfbny_app_state WHERE id = $1 LIMIT 1',
+        const result = await pool.query<{ state: StoreState; updated_at: Date | string }>(
+          'SELECT state, updated_at FROM sfbny_app_state WHERE id = $1 LIMIT 1',
           ['primary']
         );
         if (result.rows.length > 0 && result.rows[0]?.state) {
           loadedState = normalizeStore(result.rows[0].state);
+          const stateUpdatedAtMs = result.rows[0].updated_at
+            ? new Date(result.rows[0].updated_at).getTime()
+            : 0;
+          mergedExternalDbRows = await reconcilePostgresRowsIntoState(
+            pool,
+            loadedState,
+            stateUpdatedAtMs
+          );
         } else {
           loadedState = readSeedFileSync() || createInitialStore();
           if (!loadedState.systemSigningKey) {
@@ -916,10 +1087,12 @@ export async function ensureStoreLoaded(forceRefresh = false): Promise<StoreStat
         if (fs.existsSync(fileTarget)) {
           const raw = fs.readFileSync(fileTarget, 'utf8');
           loadedState = normalizeStore(JSON.parse(raw) as Partial<StoreState>);
+          lastFileSig = getFileSignature(fileTarget);
         } else {
           loadedState = readSeedFileSync() || createInitialStore();
           try {
             writeFileAtomically(fileTarget, JSON.stringify(loadedState, null, 2));
+            lastFileSig = getFileSignature(fileTarget);
           } catch {
             // ignore in read-only environments
           }
@@ -929,6 +1102,13 @@ export async function ensureStoreLoaded(forceRefresh = false): Promise<StoreStat
       if (loadedState && storeRevision === revAtStart && pendingWrites === 0) {
         store = loadedState;
         lastLoadAt = Date.now();
+        if (mergedExternalDbRows && mode === 'postgres') {
+          const pool = getPgPool()!;
+          await pool.query(
+            `UPDATE sfbny_app_state SET state = $1::jsonb, updated_at = NOW() WHERE id = $2`,
+            [JSON.stringify(loadedState), 'primary']
+          );
+        }
       }
       storeLoaded = true;
       return store;
@@ -941,11 +1121,18 @@ export async function ensureStoreLoaded(forceRefresh = false): Promise<StoreStat
       lastLoadAt = Date.now();
       return store;
     } finally {
-      pendingLoadPromise = null;
+      settled = true;
+      if (p && pendingLoadPromise === p) {
+        pendingLoadPromise = null;
+      }
     }
   })();
 
-  return pendingLoadPromise;
+  if (!settled) {
+    pendingLoadPromise = p;
+  }
+
+  return p;
 }
 
 export async function saveStore(state: StoreState = store): Promise<void> {
@@ -983,6 +1170,9 @@ export async function saveStore(state: StoreState = store): Promise<void> {
       for (const fileTarget of targets) {
         try {
           writeFileAtomically(fileTarget, prettySnapshotJson);
+          if (fileTarget === LOCAL_PROJECT_DATA_FILE || mode === 'tmp') {
+            lastFileSig = getFileSignature(fileTarget);
+          }
           lastLoadAt = Date.now();
           return;
         } catch (err) {
@@ -1475,8 +1665,11 @@ app.use((req, res, next) => {
   next();
 });
 
-// Ensure database/store is loaded and due investment accruals are applied before any /api route runs
+// Ensure database/store is loaded, disable stale HTTP caching, and apply due investment accruals before any /api route runs
 app.use('/api', async (_req, res, next) => {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
   try {
     await ensureStoreLoaded();
     await processInvestmentAccruals();
@@ -1787,6 +1980,8 @@ app.put('/api/auth/toggle-2fa', requireAuth, async (req, res) => {
   const user = (req as express.Request & { currentUser: UserRecord }).currentUser;
   user.two_factor_enabled = !user.two_factor_enabled;
   await saveStore(store);
+  const sanitized = { ...sanitizeUser(user), usd_balance: getBalance(user.id, 'USD') };
+  emitUserEvent('user:updated', sanitized);
   res.json({ two_factor_enabled: user.two_factor_enabled, user: sanitizeUser(user) });
 });
 
@@ -1796,6 +1991,8 @@ app.put('/api/auth/biometric', requireAuth, async (req, res) => {
   user.biometric_enabled = Boolean(enabled);
   user.biometric_type = type === 'fingerprint' ? 'fingerprint' : 'face_id';
   await saveStore(store);
+  const sanitized = { ...sanitizeUser(user), usd_balance: getBalance(user.id, 'USD') };
+  emitUserEvent('user:updated', sanitized);
   res.json({
     biometric_enabled: user.biometric_enabled,
     biometric_type: user.biometric_type,
@@ -2499,6 +2696,7 @@ app.post('/api/kyc/upload', requireAuth, async (req, res) => {
     timestamp: new Date().toISOString(),
   });
   await saveStore(store);
+  emitUserEvent('user:updated', { ...sanitizeUser(user), usd_balance: getBalance(user.id, 'USD') });
   res.json({ message: 'KYC submitted successfully', user: sanitizeUser(user) });
 });
 
@@ -2552,6 +2750,7 @@ app.get('/api/support/sync', requireAuth, (req, res) => {
   res.json({
     chats: userChats,
     withdrawalRequests: userWithdrawals,
+    balances: store.balances.filter((b) => b.userId === user.id),
     adminChats: user.isAdmin ? store.chats : [],
     adminWithdrawals: user.isAdmin
       ? [...store.withdrawalRequests].sort(
@@ -2565,7 +2764,7 @@ app.get('/api/support/sync', requireAuth, (req, res) => {
       : [],
     adminTyping,
     typingUsers,
-    user: sanitizeUser(user),
+    user: { ...sanitizeUser(user), usd_balance: getBalance(user.id, 'USD') },
   });
 });
 
@@ -3044,6 +3243,7 @@ app.post('/api/admin/users/:id/transactions', requireAdmin, async (req, res) => 
 
   await saveStore(store);
   emitToUser(user.id, { type: 'balance:updated', payload: { coin: cleanCoin } });
+  emitUserEvent('user:updated', { ...sanitizeUser(user), usd_balance: getBalance(user.id, 'USD') });
   res.json({
     transaction: tx,
     balances: store.balances.filter((b) => b.userId === user.id),
@@ -3137,6 +3337,11 @@ app.put('/api/admin/transactions/:id', requireAdmin, async (req, res) => {
     adjustBalance(tx.userId, tx.coin, tx.amount);
   }
   await saveStore(store);
+  emitToUser(tx.userId, { type: 'balance:updated', payload: { coin: tx.coin } });
+  const txUser = store.users.find((u) => u.id === tx.userId);
+  if (txUser) {
+    emitUserEvent('user:updated', { ...sanitizeUser(txUser), usd_balance: getBalance(txUser.id, 'USD') });
+  }
   res.json(tx);
 });
 
@@ -3182,8 +3387,9 @@ app.put('/api/admin/kyc/:id/approve', requireAdmin, async (req, res) => {
     timestamp: new Date().toISOString(),
   });
   await saveStore(store);
-  const sanitized = sanitizeUser(user);
+  const sanitized = { ...sanitizeUser(user), usd_balance: getBalance(user.id, 'USD') };
   emitToUser(user.id, { type: 'kyc:updated', payload: sanitized });
+  emitUserEvent('user:updated', sanitized);
   res.json(sanitized);
 });
 
@@ -3202,8 +3408,9 @@ app.put('/api/admin/kyc/:id/decline', requireAdmin, async (req, res) => {
     timestamp: new Date().toISOString(),
   });
   await saveStore(store);
-  const sanitized = sanitizeUser(user);
+  const sanitized = { ...sanitizeUser(user), usd_balance: getBalance(user.id, 'USD') };
   emitToUser(user.id, { type: 'kyc:updated', payload: sanitized });
+  emitUserEvent('user:updated', sanitized);
   res.json(sanitized);
 });
 
@@ -3231,6 +3438,11 @@ app.put('/api/admin/loans/:id/approve', requireAdmin, async (req, res) => {
     });
   }
   await saveStore(store);
+  emitToUser(loan.userId, { type: 'balance:updated', payload: { coin: 'USD' } });
+  const loanUser = store.users.find((u) => u.id === loan.userId);
+  if (loanUser) {
+    emitUserEvent('user:updated', { ...sanitizeUser(loanUser), usd_balance: getBalance(loanUser.id, 'USD') });
+  }
   res.json(loan);
 });
 
@@ -3254,6 +3466,11 @@ app.put('/api/admin/check-deposits/:id/approve', requireAdmin, async (req, res) 
     adjustBalance(item.userId, item.currency, item.amount);
   }
   await saveStore(store);
+  emitToUser(item.userId, { type: 'balance:updated', payload: { coin: item.currency } });
+  const checkUser = store.users.find((u) => u.id === item.userId);
+  if (checkUser) {
+    emitUserEvent('user:updated', { ...sanitizeUser(checkUser), usd_balance: getBalance(checkUser.id, 'USD') });
+  }
   res.json(item);
 });
 
@@ -3283,6 +3500,11 @@ app.put('/api/admin/gift-cards/:id/approve', requireAdmin, async (req, res) => {
     adjustBalance(item.userId, item.currency, item.amount);
   }
   await saveStore(store);
+  emitToUser(item.userId, { type: 'balance:updated', payload: { coin: item.currency } });
+  const gcUser = store.users.find((u) => u.id === item.userId);
+  if (gcUser) {
+    emitUserEvent('user:updated', { ...sanitizeUser(gcUser), usd_balance: getBalance(gcUser.id, 'USD') });
+  }
   res.json(item);
 });
 
@@ -3379,6 +3601,10 @@ app.put('/api/admin/withdrawal-requests/:id/approve', requireAdmin, async (req, 
   emitWithdrawalEvent('withdrawal:updated', item);
   emitChatMessage(confirmChat);
   emitToUser(item.userId, { type: 'balance:updated', payload: { coin: item.currency } });
+  const wUser = store.users.find((u) => u.id === item.userId);
+  if (wUser) {
+    emitUserEvent('user:updated', { ...sanitizeUser(wUser), usd_balance: getBalance(wUser.id, 'USD') });
+  }
   res.json(item);
 });
 

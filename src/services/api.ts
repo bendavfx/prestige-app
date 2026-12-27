@@ -36,6 +36,7 @@ class ApiClient {
       headers,
       body: bodyPayload,
       credentials: 'include',
+      cache: 'no-store',
     });
 
     if (res.status === 204) {
@@ -656,6 +657,7 @@ class ApiClient {
     const res = await this.request<{
       chats: ChatMessage[];
       withdrawalRequests: WithdrawalRequestItem[];
+      balances?: Balance[];
       adminChats: ChatMessage[];
       adminWithdrawals: WithdrawalRequestItem[];
       adminUsers?: User[];
@@ -667,6 +669,7 @@ class ApiClient {
       ...res,
       chats: Array.isArray(res?.chats) ? res.chats : [],
       withdrawalRequests: Array.isArray(res?.withdrawalRequests) ? res.withdrawalRequests : [],
+      balances: Array.isArray(res?.balances) ? res.balances : undefined,
       adminChats: Array.isArray(res?.adminChats) ? res.adminChats : [],
       adminWithdrawals: Array.isArray(res?.adminWithdrawals) ? res.adminWithdrawals : [],
       adminUsers: Array.isArray(res?.adminUsers) ? res.adminUsers : undefined,

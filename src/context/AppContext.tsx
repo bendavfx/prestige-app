@@ -93,6 +93,22 @@ function dedupeUpsertWithdrawal(
   return [item, ...list];
 }
 
+function stableBalancesKey(list: Balance[]): string {
+  return [...list]
+    .map((b) => `${String(b.coin).toUpperCase()}:${Number(b.balance || 0).toFixed(8)}`)
+    .sort()
+    .join('|');
+}
+
+function hasUserFieldsChanged(prev: User | null, next: User): boolean {
+  if (!prev) return true;
+  const keys = Object.keys(next) as Array<keyof User>;
+  for (const key of keys) {
+    if (prev[key] !== next[key]) return true;
+  }
+  return false;
+}
+
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [coinRates, setCoinRates] = useState<Record<string, number>>({});
@@ -205,9 +221,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const authUserId = user?.id || '';
+  const authIsAdmin = Boolean(user?.isAdmin);
+
   // Real-time WebSocket subscription with automatic HTTP sync fallback (for Vercel serverless)
   useEffect(() => {
-    if (!user) {
+    if (!authUserId) {
       if (wsRef.current) {
         wsRef.current.close();
         wsRef.current = null;
@@ -227,16 +246,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     let disposed = false;
     let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
     let pollTimer: ReturnType<typeof setInterval> | null = null;
+    let safetyTimer: ReturnType<typeof setInterval> | null = null;
     let attempt = 0;
     let wsOpen = false;
     let lastKnownChatIds = new Set<string>();
 
-    const syncViaHttp = async () => {
-      if (disposed || wsOpen) return;
+    const syncViaHttp = async (forceEvenIfWsOpen = false) => {
+      if (disposed || (!forceEvenIfWsOpen && wsOpen)) return;
       try {
         const res = await api.syncSupport();
-        if (disposed || wsOpen) return;
-        setWsConnected(true);
+        if (disposed) return;
+        if (!wsOpen) setWsConnected(true);
         if (Array.isArray(res.chats)) {
           setChatMessages((prev) => {
             if (prev.length > 0 && window.location.pathname !== '/support') {
@@ -255,6 +275,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (Array.isArray(res.withdrawalRequests)) {
           setWithdrawalRequests(res.withdrawalRequests);
         }
+        if (Array.isArray(res.balances)) {
+          const incomingBals = res.balances;
+          setBalances((prev) =>
+            stableBalancesKey(prev) === stableBalancesKey(incomingBals) ? prev : incomingBals
+          );
+        }
         setAdminTyping(Boolean(res.adminTyping));
         if (userRef.current?.isAdmin) {
           if (Array.isArray(res.adminChats)) setAdminChats(res.adminChats);
@@ -262,16 +288,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           if (Array.isArray(res.adminUsers)) setAdminUsers(res.adminUsers);
           setTypingUsers(res.typingUsers || {});
         }
-        if (
-          res.user &&
-          userRef.current &&
-          (res.user.kyc_status !== userRef.current.kyc_status ||
-            res.user.status !== userRef.current.status ||
-            res.user.name !== userRef.current.name ||
-            res.user.email !== userRef.current.email ||
-            res.user.account_number !== userRef.current.account_number)
-        ) {
-          setUser(res.user);
+        if (res.user && hasUserFieldsChanged(userRef.current, res.user)) {
+          setUser((prev) => (prev ? { ...prev, ...res.user } : res.user));
         }
       } catch {
         // ignore transient sync error
@@ -280,9 +298,24 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
     const startHttpFallbackPolling = () => {
       if (pollTimer || disposed) return;
-      syncViaHttp();
-      pollTimer = setInterval(syncViaHttp, 3000);
+      syncViaHttp(true);
+      pollTimer = setInterval(() => syncViaHttp(false), 3000);
     };
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        syncViaHttp(true);
+      }
+    };
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
+    // Lightweight safety poll even when WebSocket is open so changes across tabs/serverless never drift
+    safetyTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        syncViaHttp(true);
+      }
+    }, 8000);
 
     const connect = () => {
       if (disposed) return;
@@ -437,6 +470,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             const updatedU = msg.payload as User;
             if (userRef.current && updatedU.id === userRef.current.id) {
               setUser((prev) => (prev ? { ...prev, ...updatedU } : updatedU));
+              refreshBalances();
             }
             if (userRef.current?.isAdmin) {
               setAdminUsers((prev) =>
@@ -476,19 +510,23 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
 
     refreshSupportData();
+    syncViaHttp(true);
     connect();
 
     return () => {
       disposed = true;
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
       if (reconnectTimer) clearTimeout(reconnectTimer);
       if (pollTimer) clearInterval(pollTimer);
+      if (safetyTimer) clearInterval(safetyTimer);
       if (wsRef.current) {
         wsRef.current.close();
         wsRef.current = null;
       }
       setWsConnected(false);
     };
-  }, [user, refreshSupportData, refreshBalances, addNotification]);
+  }, [authUserId, authIsAdmin, refreshSupportData, refreshBalances, addNotification]);
 
   useEffect(() => {
     let active = true;

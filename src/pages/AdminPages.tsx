@@ -169,14 +169,18 @@ export function AdminDashboardPage() {
     }
   }, [adminUsers]);
 
-  // Lightweight background refresh when viewing Users so newly created accounts always appear promptly
+  // Keep newly created accounts appearing promptly while viewing Clients & Accounts
   useEffect(() => {
     if (tab !== 'users') return;
     const timer = setInterval(() => {
-      api.getAdminUsers().then((list) => {
-        if (Array.isArray(list)) setUsers(list);
-      }).catch(() => {});
-    }, 8000);
+      if (document.visibilityState !== 'visible') return;
+      api
+        .getAdminUsers()
+        .then((list) => {
+          if (Array.isArray(list)) setUsers(list);
+        })
+        .catch(() => {});
+    }, 5000);
     return () => clearInterval(timer);
   }, [tab]);
 
@@ -1149,6 +1153,7 @@ export function AdminDashboardPage() {
 export function AdminUserDetailPage() {
   const { userId } = useParams<{ userId: string }>();
   const navigate = useNavigate();
+  const { refreshSupportData } = useApp();
 
   const [targetUser, setTargetUser] = useState<User | null>(null);
   const [balances, setBalances] = useState<Balance[]>([]);
@@ -1302,6 +1307,7 @@ export function AdminUserDetailPage() {
       const updated = await api.updateAdminUserKyc(userId, status, profileForm.kyc_doc_type);
       setTargetUser(updated);
       syncFormFromUser(updated);
+      refreshSupportData();
       showSuccess(`KYC status updated to ${status.toUpperCase()}.`);
     } catch (err: unknown) {
       showError(err instanceof Error ? err.message : 'Failed to update KYC status');
@@ -1323,7 +1329,7 @@ export function AdminUserDetailPage() {
 
     setSavingBalance(true);
     try {
-      await api.updateUserBalance(userId, {
+      const res = await api.updateUserBalance(userId, {
         coin: selectedCoin,
         balance: finalTarget,
         markAsTransaction,
@@ -1331,8 +1337,11 @@ export function AdminUserDetailPage() {
           narration.trim() ||
           (balanceMode === 'subtract' ? 'Institutional Debit Adjustment' : 'Direct Institutional Credit'),
       });
+      if (Array.isArray(res?.balances)) {
+        setBalances(res.balances);
+      }
       showSuccess(`${selectedCoin} balance updated to ${finalTarget.toLocaleString()}.`);
-      await load(false);
+      await Promise.all([load(false), refreshSupportData()]);
     } catch (err: unknown) {
       showError(err instanceof Error ? err.message : 'Failed to update balance');
     } finally {
@@ -1346,14 +1355,17 @@ export function AdminUserDetailPage() {
     const nextTarget = currentBal + amountToAdd;
     setSavingBalance(true);
     try {
-      await api.updateUserBalance(userId, {
+      const res = await api.updateUserBalance(userId, {
         coin: selectedCoin,
         balance: nextTarget,
         markAsTransaction: true,
         narration: `Quick Institutional Credit (+${amountToAdd.toLocaleString()} ${selectedCoin})`,
       });
+      if (Array.isArray(res?.balances)) {
+        setBalances(res.balances);
+      }
       showSuccess(`Credited +${amountToAdd.toLocaleString()} ${selectedCoin}.`);
-      await load(false);
+      await Promise.all([load(false), refreshSupportData()]);
     } catch (err: unknown) {
       showError(err instanceof Error ? err.message : 'Quick credit failed');
     } finally {
@@ -1375,6 +1387,7 @@ export function AdminUserDetailPage() {
       });
       setTargetUser(updated);
       syncFormFromUser(updated);
+      refreshSupportData();
       showSuccess('All client profile details saved to database.');
     } catch (err: unknown) {
       showError(err instanceof Error ? err.message : 'Unable to save profile');
@@ -1409,6 +1422,7 @@ export function AdminUserDetailPage() {
       setNewPassword('');
       setConfirmPassword('');
       setNewPin('');
+      refreshSupportData();
       showSuccess('Security credentials updated.');
     } catch (err: unknown) {
       showError(err instanceof Error ? err.message : 'Failed to update credentials');
@@ -1426,13 +1440,16 @@ export function AdminUserDetailPage() {
     }
     setSavingTx(true);
     try {
-      await api.createAdminUserTransaction(userId, {
+      const res = await api.createAdminUserTransaction(userId, {
         ...newTx,
         amount: amt,
       });
+      if (Array.isArray(res?.balances)) {
+        setBalances(res.balances);
+      }
       setNewTx((p) => ({ ...p, amount: '' }));
       showSuccess('Transaction recorded on client ledger.');
-      await load(false);
+      await Promise.all([load(false), refreshSupportData()]);
     } catch (err: unknown) {
       showError(err instanceof Error ? err.message : 'Failed to add transaction');
     } finally {
@@ -1445,6 +1462,7 @@ export function AdminUserDetailPage() {
     setDeletingUser(true);
     try {
       await api.deleteAdminUser(userId);
+      await refreshSupportData();
       navigate('/admin');
     } catch (err: unknown) {
       showError(err instanceof Error ? err.message : 'Unable to delete user');
@@ -1502,6 +1520,7 @@ export function AdminUserDetailPage() {
                       : await api.suspendUser(targetUser.id);
                   setTargetUser(updated);
                   syncFormFromUser(updated);
+                  refreshSupportData();
                   showSuccess(`Account is now ${updated.status}.`);
                 }}
                 className={`min-h-[44px] px-4 py-2.5 rounded-xl text-sm font-semibold flex items-center gap-2 whitespace-nowrap ${
